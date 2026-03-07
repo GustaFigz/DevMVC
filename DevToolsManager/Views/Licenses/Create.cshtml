@@ -1,0 +1,128 @@
+@model LicenseFormViewModel
+@{
+    ViewData["ActivePage"] = "Licenses";
+    ViewData["Title"] = "Add License";
+    ViewData["PageSubtitle"] = "Create a software record with ownership and renewal details.";
+}
+
+@section TopbarActions {
+    <a href="/licenses" class="dt-btn dt-btn-ghost">
+        <i class="fas fa-arrow-left"></i>
+        <span>Back to licenses</span>
+    </a>
+}
+
+<div class="dt-editor-shell">
+    <div class="dt-page-header">
+        <div class="dt-page-header-copy">
+            <span class="dt-page-eyebrow">New license</span>
+            <h2 class="dt-page-heading">Add license</h2>
+            <p class="dt-page-summary">Capture the fields needed to track software ownership, status, and renewal timing.</p>
+        </div>
+        <div class="dt-page-header-meta">
+            <span class="dt-chip">Protected record</span>
+            <span class="dt-chip">Renewal-aware</span>
+        </div>
+    </div>
+
+    <form asp-action="Create" asp-controller="Licenses" method="post" class="dt-editor-shell">
+        @Html.AntiForgeryToken()
+
+        <div class="dt-editor-grid">
+            <div class="dt-editor-main">
+                <section class="dt-editor-panel">
+                    <div class="dt-editor-panel-head">
+                        <span class="dt-section-title">License identity</span>
+                        <p class="dt-section-copy">Set the software name, key, version, and current status.</p>
+                    </div>
+
+                    <div class="dt-form-group">
+                        <label asp-for="SoftwareName">Software name <span class="dt-required">*</span></label>
+                        <input asp-for="SoftwareName" class="dt-form-control" placeholder="GitHub Enterprise, Windows 11 Pro, JetBrains Rider" autofocus />
+                        <span asp-validation-for="SoftwareName" class="dt-validation-error"></span>
+                    </div>
+
+                    <div class="dt-form-group">
+                        <label asp-for="LicenseKey">License key <span class="dt-required">*</span></label>
+                        <input asp-for="LicenseKey" class="dt-form-control dt-code-input" placeholder="XXXXX-XXXXX-XXXXX-XXXXX" />
+                        <span asp-validation-for="LicenseKey" class="dt-validation-error"></span>
+                    </div>
+
+                    <div class="dt-field-grid">
+                        <div class="dt-form-group">
+                            <label asp-for="Version">Version</label>
+                            <input asp-for="Version" class="dt-form-control" placeholder="2026.1" />
+                        </div>
+                        <div class="dt-form-group">
+                            <label asp-for="Status">Status</label>
+                            <select asp-for="Status" asp-items="Html.GetEnumSelectList<DevToolsManager.Models.LicenseStatus>()" class="dt-form-control"></select>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="dt-editor-panel">
+                    <div class="dt-editor-panel-head">
+                        <span class="dt-section-title">Lifecycle context</span>
+                        <p class="dt-section-copy">Add assignment and expiry details for future follow-up.</p>
+                    </div>
+
+                    <div class="dt-field-grid">
+                        <div class="dt-form-group">
+                            <label asp-for="AssignedTo">Assigned to</label>
+                            <input asp-for="AssignedTo" class="dt-form-control" placeholder="john.doe or DevOps team" />
+                        </div>
+                        <div class="dt-form-group">
+                            <label asp-for="ExpiryDate">Expiration date</label>
+                            <input asp-for="ExpiryDate" type="date" class="dt-form-control" />
+                        </div>
+                    </div>
+
+                    <div class="dt-form-group">
+                        <label asp-for="Notes">Notes</label>
+                        <textarea asp-for="Notes" class="dt-form-control" placeholder="Add renewal notes, procurement context, or deployment details."></textarea>
+                    </div>
+                </section>
+            </div>
+
+            <aside class="dt-editor-aside">
+                <section class="dt-editor-sidecard">
+                    <div class="dt-editor-panel-head">
+                        <span class="dt-section-title">What makes a strong record</span>
+                        <p class="dt-section-copy">Use these reminders to keep license records consistent.</p>
+                    </div>
+                    <ul class="dt-editor-list">
+                        <li>Use the software name your team actually searches for in support and procurement workflows.</li>
+                        <li>Assign an owner whenever possible so follow-up actions are clearly accountable.</li>
+                        <li>Set expiration dates for renewable contracts to keep the dashboard accurate.</li>
+                    </ul>
+                </section>
+
+                <section class="dt-editor-sidecard">
+                    <div class="dt-editor-panel-head">
+                        <span class="dt-section-title">Lifecycle principles</span>
+                        <p class="dt-section-copy">Choose the status that matches the current state of the license.</p>
+                    </div>
+                    <div class="dt-rich-copy">
+                        <ul>
+                            <li><strong>Active</strong> for licenses currently in approved use.</li>
+                            <li><strong>Unused</strong> when seats exist but have not yet been assigned.</li>
+                            <li><strong>Suspended</strong> when access is intentionally paused.</li>
+                        </ul>
+                    </div>
+                </section>
+            </aside>
+        </div>
+
+        <div class="dt-editor-actions">
+            <button type="submit" class="dt-btn dt-btn-primary">
+                <i class="fas fa-floppy-disk"></i>
+                <span>Save license</span>
+            </button>
+            <a href="/licenses" class="dt-btn dt-btn-ghost">Cancel</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

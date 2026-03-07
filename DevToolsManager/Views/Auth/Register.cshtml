@@ -1,0 +1,79 @@
+@model RegisterViewModel
+@{
+    ViewData["Title"] = "Create workspace account";
+    Layout = "_AuthLayout";
+}
+
+<div class="dt-auth-card dt-auth-card-solo">
+    <div class="dt-auth-brand">
+        <img src="~/favicon.svg" alt="DevToolsManager" class="dt-auth-brand-mark" />
+        <div>
+            <h1 class="dt-auth-title">Create a workspace account</h1>
+            <p class="dt-auth-subtitle">Use this form only when an administrator is provisioning access.</p>
+        </div>
+    </div>
+
+    <div class="dt-auth-note">
+        <i class="fas fa-user-lock"></i>
+        <div>
+            <strong>Internal provisioning</strong>
+            <span>New accounts are now managed from inside the workspace by administrators.</span>
+        </div>
+    </div>
+
+    @if (ViewBag.Error != null)
+    {
+        <div class="dt-auth-error">
+            <i class="fas fa-circle-exclamation"></i>
+            <div>@ViewBag.Error</div>
+        </div>
+    }
+
+    @if (!ViewData.ModelState.IsValid && ViewData.ModelState.ErrorCount > 0)
+    {
+        <div class="dt-auth-error">
+            <i class="fas fa-circle-exclamation"></i>
+            <div>
+                @foreach (var error in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                {
+                    <div>@error.ErrorMessage</div>
+                }
+            </div>
+        </div>
+    }
+
+    <form asp-action="Register" asp-controller="Auth" method="post" class="dt-auth-form">
+        @Html.AntiForgeryToken()
+
+        <div class="dt-form-group">
+            <label asp-for="Username">Username</label>
+            <input asp-for="Username" class="dt-form-control" placeholder="Choose a username" autofocus required />
+            <span asp-validation-for="Username" class="dt-validation-error"></span>
+        </div>
+
+        <div class="dt-form-group">
+            <label asp-for="Password">Password</label>
+            <input asp-for="Password" type="password" class="dt-form-control" placeholder="Create a strong password" required />
+            <span asp-validation-for="Password" class="dt-validation-error"></span>
+        </div>
+
+        <div class="dt-form-group">
+            <label asp-for="ConfirmPassword">Confirm password</label>
+            <input asp-for="ConfirmPassword" type="password" class="dt-form-control" placeholder="Repeat the password" required />
+            <span asp-validation-for="ConfirmPassword" class="dt-validation-error"></span>
+        </div>
+
+        <button type="submit" class="dt-btn dt-btn-primary dt-auth-btn">
+            <i class="fas fa-user-plus"></i>
+            <span>Create account</span>
+        </button>
+    </form>
+
+    <div class="dt-auth-footer">
+        Already have access? <a asp-action="Login">Sign in</a>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

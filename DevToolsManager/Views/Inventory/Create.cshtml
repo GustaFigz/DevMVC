@@ -1,0 +1,151 @@
+@model ProductFormViewModel
+@{
+    ViewData["ActivePage"] = "Inventory";
+    ViewData["Title"] = "Add Product";
+    ViewData["PageSubtitle"] = "Create a product record with stock, pricing, and location details.";
+    var categoryOptions = Model.Categories.Where(c => !string.IsNullOrWhiteSpace(c)).Distinct().OrderBy(c => c).ToList();
+}
+
+@section TopbarActions {
+    <a href="/inventory" class="dt-btn dt-btn-ghost">
+        <i class="fas fa-arrow-left"></i>
+        <span>Back to inventory</span>
+    </a>
+}
+
+<div class="dt-editor-shell">
+    <div class="dt-page-header">
+        <div class="dt-page-header-copy">
+            <span class="dt-page-eyebrow">New product</span>
+            <h2 class="dt-page-heading">Add product</h2>
+            <p class="dt-page-summary">Capture the details operators need to search, stock, and review this item later.</p>
+        </div>
+        <div class="dt-page-header-meta">
+            <span class="dt-chip">Guided workflow</span>
+            <span class="dt-chip">Stock-aware record</span>
+        </div>
+    </div>
+
+    <form asp-action="Create" asp-controller="Inventory" method="post" enctype="multipart/form-data" class="dt-editor-shell">
+        @Html.AntiForgeryToken()
+
+        <div class="dt-editor-grid">
+            <div class="dt-editor-main">
+                <section class="dt-editor-panel">
+                    <div class="dt-editor-panel-head">
+                        <span class="dt-section-title">Core product record</span>
+                        <p class="dt-section-copy">Set the product name, category, price, and quantity.</p>
+                    </div>
+
+                    <div class="dt-form-group">
+                        <label asp-for="Name">Product name <span class="dt-required">*</span></label>
+                        <input asp-for="Name" class="dt-form-control" placeholder="Dell UltraSharp 27&quot; Monitor" autofocus />
+                        <span asp-validation-for="Name" class="dt-validation-error"></span>
+                    </div>
+
+                    <div class="dt-form-group">
+                        <label asp-for="Category">Category <span class="dt-required">*</span></label>
+                        <select asp-for="Category" class="dt-form-control" id="categorySelect">
+                            <option value="">Choose a category</option>
+                            @foreach (var category in categoryOptions)
+                            {
+                                <option value="@category">@category</option>
+                            }
+                            <option value="__new__">+ Create new category</option>
+                        </select>
+                        <span asp-validation-for="Category" class="dt-validation-error"></span>
+                    </div>
+
+                    <div id="newCategoryDiv" class="dt-form-group" hidden>
+                        <label asp-for="NewCategory">New category name</label>
+                        <input asp-for="NewCategory" class="dt-form-control" placeholder="Workspace accessories" />
+                    </div>
+
+                    <div class="dt-field-grid">
+                        <div class="dt-form-group">
+                            <label asp-for="Price">Price <span class="dt-required">*</span></label>
+                            <input asp-for="Price" type="number" step="0.01" min="0.01" class="dt-form-control" placeholder="0.00" />
+                            <span asp-validation-for="Price" class="dt-validation-error"></span>
+                        </div>
+                        <div class="dt-form-group">
+                            <label asp-for="Quantity">Quantity <span class="dt-required">*</span></label>
+                            <input asp-for="Quantity" type="number" min="0" class="dt-form-control" placeholder="0" />
+                            <span asp-validation-for="Quantity" class="dt-validation-error"></span>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="dt-editor-panel">
+                    <div class="dt-editor-panel-head">
+                        <span class="dt-section-title">Operational context</span>
+                        <p class="dt-section-copy">Add the extra details that help with retrieval and stock review.</p>
+                    </div>
+
+                    <div class="dt-field-grid">
+                        <div class="dt-form-group">
+                            <label asp-for="MinStock">Minimum stock alert</label>
+                            <input asp-for="MinStock" type="number" min="0" class="dt-form-control" placeholder="5" />
+                            <span class="dt-form-hint">When quantity falls below this threshold, the item is highlighted as low stock.</span>
+                        </div>
+                        <div class="dt-form-group">
+                            <label asp-for="Serial">Serial number</label>
+                            <input asp-for="Serial" class="dt-form-control dt-code-input" placeholder="SN-12345-ABCDE" />
+                        </div>
+                    </div>
+
+                    <div class="dt-form-group">
+                        <label asp-for="Location">Location</label>
+                        <input asp-for="Location" class="dt-form-control" placeholder="Warehouse A · Shelf 3" />
+                    </div>
+
+                    <div class="dt-form-group">
+                        <label asp-for="Notes">Notes</label>
+                        <textarea asp-for="Notes" class="dt-form-control" placeholder="Add handling notes, procurement context, or ownership details."></textarea>
+                    </div>
+                </section>
+            </div>
+
+            <aside class="dt-editor-aside">
+                <section class="dt-editor-sidecard">
+                    <div class="dt-editor-panel-head">
+                        <span class="dt-section-title">Product image</span>
+                        <p class="dt-section-copy">Add an image so the product is easier to recognize in the table.</p>
+                    </div>
+
+                    <div class="dt-upload-area" id="uploadArea">
+                        <i class="fas fa-cloud-arrow-up"></i>
+                        <h3>Upload a product image</h3>
+                        <p>Click to browse or drag and drop a JPG, PNG, WebP, or GIF file.</p>
+                        <span class="dt-upload-caption">Maximum file size: 5 MB.</span>
+                        <img id="imagePreview" class="dt-upload-preview" alt="Preview" hidden />
+                    </div>
+                    <input type="file" id="imageInput" name="image" accept="image/jpeg,image/png,image/webp,image/gif" hidden />
+                </section>
+
+                <section class="dt-editor-sidecard">
+                    <div class="dt-editor-panel-head">
+                        <span class="dt-section-title">Record checklist</span>
+                        <p class="dt-section-copy">Use these reminders to keep new records consistent.</p>
+                    </div>
+                    <ul class="dt-editor-list">
+                        <li>Choose an existing category when possible to keep the portfolio taxonomy clean.</li>
+                        <li>Use a meaningful stock threshold for assets that can block operations.</li>
+                        <li>Capture location and notes when physical retrieval or handoff matters.</li>
+                    </ul>
+                </section>
+            </aside>
+        </div>
+
+        <div class="dt-editor-actions">
+            <button type="submit" class="dt-btn dt-btn-primary">
+                <i class="fas fa-floppy-disk"></i>
+                <span>Save product</span>
+            </button>
+            <a href="/inventory" class="dt-btn dt-btn-ghost">Cancel</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

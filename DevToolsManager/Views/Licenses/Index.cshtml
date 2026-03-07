@@ -1,0 +1,327 @@
+@model LicenseListViewModel
+@{
+    ViewData["ActivePage"] = "Licenses";
+    ViewData["Title"] = "Licenses";
+    ViewData["PageSubtitle"] = "Protect keys, assignments, and renewal dates from one working register.";
+
+    var licenses = Model.Licenses.ToList();
+    var searchTerm = Model.SearchTerm;
+    var statusFilter = Model.StatusFilter;
+    var assignmentFilter = Model.AssignmentFilter;
+    var activeFilterCount = Model.ActiveFilterCount;
+    var hasFilters = activeFilterCount > 0;
+    var expiringSoon = licenses.Count(l => l.IsExpiringSoon);
+    var expired = licenses.Count(l => l.IsExpired);
+    var perpetual = licenses.Count(l => !l.ExpiryDate.HasValue);
+    var assigned = licenses.Count(l => !string.IsNullOrWhiteSpace(l.AssignedTo));
+    var unassigned = licenses.Count - assigned;
+    var healthyActive = licenses.Count(l => !l.IsExpired && !l.IsExpiringSoon && l.Status == LicenseStatus.Active);
+    var currentViewTitle = assignmentFilter == "unassigned"
+        ? "Ownership queue"
+        : assignmentFilter == "assigned"
+            ? "Assigned licenses"
+            : statusFilter == "expired"
+                ? "Expired licenses"
+                : statusFilter == "expiring"
+                    ? "Renewal queue"
+                    : statusFilter == "perpetual"
+                        ? "Perpetual licenses"
+                        : statusFilter == "active"
+                            ? "Healthy active licenses"
+                            : hasFilters
+                                ? "Filtered license view"
+                                : "All licenses";
+    var currentViewCopy = assignmentFilter == "unassigned"
+        ? "These records still need an owner before the register is fully accountable."
+        : assignmentFilter == "assigned"
+            ? "This view keeps only licenses already linked to a person or team."
+            : statusFilter == "expired"
+                ? "Expired licenses need renewal or cleanup immediately to remove hidden risk."
+                : statusFilter == "expiring"
+                    ? "This queue keeps the next renewal decisions close so they can be handled before expiry."
+                    : statusFilter == "perpetual"
+                        ? "Perpetual licenses stay separate so they do not add noise to renewal work."
+                        : statusFilter == "active"
+                            ? "Healthy active licenses are outside the current renewal pressure window."
+                            : hasFilters
+                                ? "Use this scoped view to review one slice of the register without losing fast access to key workflows."
+                                : "Move between renewal, ownership, and healthy-license queues without exposing sensitive data by default.";
+    var emptyMessage = hasFilters
+        ? "No licenses match the current filters. Clear them and try again."
+        : "Add your first license to start tracking ownership and renewal dates.";
+}
+
+@section TopbarActions {
+    <a href="/licenses/create" class="dt-btn dt-btn-primary">
+        <i class="fas fa-plus"></i>
+        <span>Add license</span>
+    </a>
+}
+
+<div class="dt-dashboard-shell">
+    <div class="dt-page-header">
+        <div class="dt-page-header-copy">
+            <h2 class="dt-page-heading">Licenses</h2>
+        </div>
+        <div class="dt-page-header-meta">
+            <span class="dt-chip">@Model.TotalLicenseCount total</span>
+            <span class="dt-chip @(Model.TotalExpiredCount > 0 ? "dt-chip-danger" : Model.TotalExpiringCount > 0 ? "dt-chip-warning" : "dt-chip-success")">@(Model.TotalExpiredCount + Model.TotalExpiringCount) at risk</span>
+        </div>
+    </div>
+
+    <section class="dt-command-surface">
+        <form method="get" asp-action="Index" asp-controller="Licenses" class="dt-command-bar">
+            <div class="dt-toolbar-group">
+                <select name="statusFilter" class="dt-filter-select" data-auto-submit="true">
+                    <option value="" selected="@(string.IsNullOrWhiteSpace(statusFilter))">All statuses</option>
+                    <option value="expired" selected="@(statusFilter == "expired")">Expired</option>
+                    <option value="expiring" selected="@(statusFilter == "expiring")">Expiring soon</option>
+                    <option value="active" selected="@(statusFilter == "active")">Healthy active</option>
+                    <option value="perpetual" selected="@(statusFilter == "perpetual")">Perpetual</option>
+                </select>
+
+                <select name="assignmentFilter" class="dt-filter-select" data-auto-submit="true">
+                    <option value="" selected="@(string.IsNullOrWhiteSpace(assignmentFilter))">All ownership</option>
+                    <option value="assigned" selected="@(assignmentFilter == "assigned")">Assigned</option>
+                    <option value="unassigned" selected="@(assignmentFilter == "unassigned")">Unassigned</option>
+                </select>
+
+                <label class="dt-filter-search" for="licenseSearch">
+                    <i class="fas fa-search"></i>
+                    <input id="licenseSearch"
+                           type="search"
+                           name="search"
+                           value="@searchTerm"
+                           class="dt-form-control dt-filter-input"
+                           placeholder="Search software, assignee, version, or key fragment" />
+                </label>
+
+                <button type="submit" class="dt-btn dt-btn-subtle">
+                    <i class="fas fa-sliders"></i>
+                    <span>Apply</span>
+                </button>
+
+                @if (hasFilters)
+                {
+                    <a href="/licenses" class="dt-btn dt-btn-ghost">
+                        <i class="fas fa-xmark"></i>
+                        <span>Clear</span>
+                    </a>
+                }
+            </div>
+        </form>
+    </section>
+
+    <div class="dt-saved-views" aria-label="License quick views">
+        <a href="/licenses" class="dt-saved-view @(!hasFilters ? "is-active" : string.Empty)">
+            <span>All licenses</span>
+            <strong class="dt-saved-view-count">@Model.TotalLicenseCount</strong>
+        </a>
+        <a href="/licenses?statusFilter=expired" class="dt-saved-view @(statusFilter == "expired" ? "is-active" : string.Empty)">
+            <span>Expired</span>
+            <strong class="dt-saved-view-count">@Model.TotalExpiredCount</strong>
+        </a>
+        <a href="/licenses?statusFilter=expiring" class="dt-saved-view @(statusFilter == "expiring" ? "is-active" : string.Empty)">
+            <span>Expiring soon</span>
+            <strong class="dt-saved-view-count">@Model.TotalExpiringCount</strong>
+        </a>
+        <a href="/licenses?assignmentFilter=unassigned" class="dt-saved-view @(assignmentFilter == "unassigned" ? "is-active" : string.Empty)">
+            <span>Unassigned</span>
+            <strong class="dt-saved-view-count">@Model.TotalUnassignedCount</strong>
+        </a>
+        <a href="/licenses?statusFilter=perpetual" class="dt-saved-view @(statusFilter == "perpetual" ? "is-active" : string.Empty)">
+            <span>Perpetual</span>
+            <strong class="dt-saved-view-count">@Model.TotalPerpetualCount</strong>
+        </a>
+    </div>
+
+    <section class="dt-view-context">
+        <div class="dt-view-context-copy">
+            <span class="dt-section-title">@currentViewTitle</span>
+            <p class="dt-section-copy">@currentViewCopy</p>
+        </div>
+        <div class="dt-view-context-meta">
+            <span class="dt-chip">@licenses.Count visible</span>
+            <span class="dt-chip @((expired + expiringSoon) > 0 ? "dt-chip-warning" : "dt-chip-success")">@(expired + expiringSoon) renewal items in view</span>
+            @if (hasFilters)
+            {
+                <a href="/licenses" class="dt-btn dt-btn-ghost dt-btn-sm">
+                    <i class="fas fa-xmark"></i>
+                    <span>Reset view</span>
+                </a>
+            }
+        </div>
+    </section>
+
+    @if (licenses.Any())
+    {
+        <section class="dt-section">
+            <div class="dt-section-header">
+                <div>
+                    <span class="dt-section-title">License table</span>
+                    <p class="dt-section-copy">Use the top search to narrow software names, assignees, versions, statuses, or masked keys inside the current result set.</p>
+                </div>
+                <span class="dt-chip">Copy on demand</span>
+            </div>
+
+            <div class="dt-table-wrapper">
+                <table class="dt-table">
+                    <caption class="dt-visually-hidden">License inventory with software name, masked key, assignment, lifecycle dates, status, and actions.</caption>
+                    <thead>
+                        <tr>
+                            <th>Software</th>
+                            <th>License key</th>
+                            <th>Assigned to</th>
+                            <th>Created</th>
+                            <th>Expiry</th>
+                            <th>Status</th>
+                            <th class="dt-cell-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in licenses)
+                        {
+                            var rowClass = item.IsExpired
+                                ? "dt-row-license-expired"
+                                : item.IsExpiringSoon
+                                    ? "dt-row-license-expiring"
+                                    : string.IsNullOrWhiteSpace(item.AssignedTo)
+                                        ? "dt-row-license-unassigned"
+                                        : string.Empty;
+                            var badgeClass = item.Status switch
+                            {
+                                DevToolsManager.Models.LicenseStatus.Active => item.IsExpired ? "dt-badge-expired" : (item.IsExpiringSoon ? "dt-badge-expiring" : "dt-badge-active"),
+                                DevToolsManager.Models.LicenseStatus.Expired => "dt-badge-expired",
+                                DevToolsManager.Models.LicenseStatus.Unused => "dt-badge-unused",
+                                DevToolsManager.Models.LicenseStatus.Suspended => "dt-badge-suspended",
+                                _ => "dt-badge-unused"
+                            };
+                            var statusText = item.IsExpired ? "Expired" : (item.IsExpiringSoon ? "Expiring soon" : item.Status.ToString());
+                            var maskedKey = item.LicenseKey.Length >= 8
+                                ? item.LicenseKey.Substring(0, 4) + "-" + item.LicenseKey.Substring(4, 4) + "-****"
+                                : "****-****";
+                            var expiryLabel = item.ExpiryDate?.ToLocalTime().ToString("MMM dd, yyyy") ?? "Perpetual";
+                            var assignmentLabel = string.IsNullOrWhiteSpace(item.AssignedTo) ? "Unassigned" : item.AssignedTo!;
+                            var daysUntilExpiry = item.ExpiryDate.HasValue ? (item.ExpiryDate.Value.Date - DateTime.UtcNow.Date).Days : 0;
+                            var dayLabel = Math.Abs(daysUntilExpiry) == 1 ? "day" : "days";
+                            var expiryGuidance = !item.ExpiryDate.HasValue
+                                ? "No expiration"
+                                : item.IsExpired
+                                    ? $"Expired {Math.Abs(daysUntilExpiry)} {dayLabel} ago"
+                                    : item.IsExpiringSoon
+                                        ? $"{Math.Max(daysUntilExpiry, 0)} {dayLabel} left to renew"
+                                        : $"{daysUntilExpiry} {dayLabel} remaining";
+
+                            <tr class="@rowClass" data-search-terms="@($"{item.SoftwareName} {item.AssignedTo} {item.LicenseKey} {item.Version} {item.Status}".ToLowerInvariant())">
+                                <td>
+                                    <div class="dt-entity-stack">
+                                        <span class="dt-entity-title">@item.SoftwareName</span>
+                                        <span class="dt-entity-subtitle">@(string.IsNullOrWhiteSpace(item.Version) ? "Version not set" : $"Version {item.Version}")</span>
+                                        <div class="dt-row-tags">
+                                            @if (item.IsExpired)
+                                            {
+                                                <span class="dt-chip dt-chip-danger">Renew now</span>
+                                            }
+                                            else if (item.IsExpiringSoon)
+                                            {
+                                                <span class="dt-chip dt-chip-warning">Renew soon</span>
+                                            }
+
+                                            @if (string.IsNullOrWhiteSpace(item.AssignedTo))
+                                            {
+                                                <span class="dt-chip dt-chip-warning">Needs owner</span>
+                                            }
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="dt-entity-stack">
+                                        <div class="dt-license-key">
+                                            <code class="dt-code">@maskedKey</code>
+                                            <button type="button" class="dt-btn-icon dt-btn-icon-quiet" data-license-copy="@item.Id" aria-label="Copy license key for @item.SoftwareName" title="Copy license key">
+                                                <i class="fas fa-copy"></i>
+                                            </button>
+                                        </div>
+                                        <span class="dt-entity-subtitle">Protected copy on demand</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    @if (!string.IsNullOrWhiteSpace(item.AssignedTo))
+                                    {
+                                        <span class="dt-user-pill">
+                                            <i class="fas fa-user"></i>
+                                            <span>@item.AssignedTo</span>
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="dt-status-note warning">@assignmentLabel</span>
+                                    }
+                                </td>
+                                <td><time class="text-muted" datetime="@item.CreatedAt.ToString("O")">@item.CreatedAt.ToLocalTime().ToString("MMM dd, yyyy")</time></td>
+                                <td>
+                                    <div class="dt-entity-stack">
+                                        <span class="dt-entity-title">
+                                            @if (item.ExpiryDate.HasValue)
+                                            {
+                                                <time datetime="@item.ExpiryDate.Value.ToString("O")">@expiryLabel</time>
+                                            }
+                                            else
+                                            {
+                                                @expiryLabel
+                                            }
+                                        </span>
+                                        <span class="dt-entity-subtitle">@expiryGuidance</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="dt-entity-stack">
+                                        <span class="dt-badge @badgeClass">@statusText</span>
+                                        <span class="dt-entity-subtitle">@assignmentLabel</span>
+                                    </div>
+                                </td>
+                                <td class="dt-cell-right">
+                                    <div class="dt-action-group">
+                                        <a href="/licenses/edit/@item.Id" class="dt-btn-icon edit" aria-label="Edit @item.SoftwareName">
+                                            <i class="fas fa-pen"></i>
+                                        </a>
+                                        <button type="button" class="dt-btn-icon delete" data-confirm-url="/licenses/delete/@item.Id" data-confirm-name="@item.SoftwareName" aria-label="Delete @item.SoftwareName">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div id="emptySearchState" class="dt-empty-state" hidden>
+                <i class="fas fa-search"></i>
+                <h3>No matching licenses</h3>
+                <p>Broaden the search query to reveal more software records, owners, or statuses.</p>
+            </div>
+        </section>
+    }
+    else
+    {
+        <div class="dt-empty-state">
+            <i class="fas fa-key"></i>
+            <h3>No licenses found</h3>
+            <p>@emptyMessage</p>
+            <div class="dt-empty-state-actions">
+                @if (hasFilters)
+                {
+                    <a href="/licenses" class="dt-btn dt-btn-ghost">
+                        <i class="fas fa-xmark"></i>
+                        <span>Clear filters</span>
+                    </a>
+                }
+                <a href="/licenses/create" class="dt-btn dt-btn-primary">
+                    <i class="fas fa-plus"></i>
+                    <span>Add license</span>
+                </a>
+            </div>
+        </div>
+    }
+</div>

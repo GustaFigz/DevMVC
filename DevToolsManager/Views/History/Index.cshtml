@@ -1,0 +1,215 @@
+@model IEnumerable<DevToolsManager.Models.OperationLog>
+@using Microsoft.AspNetCore.Http
+@{
+    ViewData["ActivePage"] = "History";
+    ViewData["Title"] = "History";
+    ViewData["PageSubtitle"] = "Review changes across inventory and licenses with clear authorship and timing.";
+
+    var currentPage = (int)ViewBag.CurrentPage;
+    var totalPages = (int)ViewBag.TotalPages;
+    var totalCount = (int)ViewBag.TotalCount;
+    var userRole = ViewContext.HttpContext.Session.GetString("UserRole");
+    var operations = Model.ToList();
+    var addCount = operations.Count(item => string.Equals(item.Operation, "add", StringComparison.OrdinalIgnoreCase));
+    var editCount = operations.Count(item => string.Equals(item.Operation, "edit", StringComparison.OrdinalIgnoreCase));
+    var deleteCount = operations.Count(item => string.Equals(item.Operation, "delete", StringComparison.OrdinalIgnoreCase));
+    var importCount = operations.Count(item => string.Equals(item.Operation, "import", StringComparison.OrdinalIgnoreCase));
+}
+
+@section TopbarActions {
+    @if (userRole == "Admin")
+    {
+        <button type="button" class="dt-btn dt-btn-danger" data-clear-history>
+            <i class="fas fa-trash"></i>
+            <span>Clear history</span>
+        </button>
+    }
+}
+
+<div class="dt-dashboard-shell">
+    <div class="dt-page-header">
+        <div class="dt-page-header-copy">
+            <h2 class="dt-page-heading">History</h2>
+        </div>
+        <div class="dt-page-header-meta">
+            <span class="dt-chip">@totalCount records</span>
+            <span class="dt-chip @(userRole == "Admin" ? "dt-chip-success" : string.Empty)">@userRole</span>
+        </div>
+    </div>
+
+    @if (operations.Any())
+    {
+        <div class="dt-dashboard-grid">
+            <section class="dt-content-shell">
+                <div class="dt-section-header">
+                    <div>
+                        <span class="dt-section-title">Activity timeline</span>
+                        <p class="dt-section-copy">Filter operations, entities, details, and usernames from the current page instantly.</p>
+                    </div>
+                </div>
+
+                <div class="dt-history-stream">
+                    @{ string? previousDate = null; }
+                    @foreach (var item in operations)
+                    {
+                        var dateLabel = item.Timestamp.ToString("MMMM dd, yyyy");
+                        if (!string.Equals(previousDate, dateLabel, StringComparison.Ordinal))
+                        {
+                            previousDate = dateLabel;
+                            <div class="dt-history-date">
+                                <i class="fas fa-calendar-days"></i>
+                                <span>@dateLabel</span>
+                            </div>
+                        }
+
+                        var opLower = item.Operation.ToLowerInvariant();
+                        var icon = opLower switch
+                        {
+                            "add" => "fa-plus",
+                            "edit" => "fa-pen",
+                            "delete" => "fa-trash",
+                            "import" => "fa-upload",
+                            _ => "fa-circle-info"
+                        };
+                        var badgeClass = opLower switch
+                        {
+                            "add" => "dt-history-badge-success",
+                            "edit" => "dt-history-badge-info",
+                            "delete" => "dt-history-badge-danger",
+                            "import" => "dt-history-badge-purple",
+                            _ => "dt-history-badge-warning"
+                        };
+                        var label = opLower switch
+                        {
+                            "add" => "Added",
+                            "edit" => "Edited",
+                            "delete" => "Deleted",
+                            "import" => "Imported",
+                            _ => item.Operation
+                        };
+
+                        <article class="dt-history-item" data-search-terms="@($"{item.Operation} {item.EntityType} {item.EntityName} {item.Details} {item.Username}".ToLowerInvariant())">
+                            <div class="dt-history-marker">
+                                <i class="fas @icon"></i>
+                            </div>
+                            <div class="dt-history-card">
+                                <div class="dt-history-card-top">
+                                    <div class="dt-history-tags">
+                                        <span class="dt-history-badge @badgeClass">@label</span>
+                                        <span class="dt-chip">@item.EntityType</span>
+                                    </div>
+                                    <time class="dt-history-time" datetime="@item.Timestamp.ToString("O")">@item.Timestamp.ToString("HH:mm:ss")</time>
+                                </div>
+                                <p class="dt-history-copy">
+                                    <strong>@item.EntityName</strong>
+                                    @if (!string.IsNullOrWhiteSpace(item.Details))
+                                    {
+                                        <text> — @item.Details</text>
+                                    }
+                                </p>
+                                <div class="dt-history-meta">
+                                    <span><i class="fas fa-user"></i>@(item.Username ?? "System")</span>
+                                    <span><i class="fas fa-clock"></i><time datetime="@item.Timestamp.ToString("O")">@item.Timestamp.ToString("MMM dd, yyyy")</time></span>
+                                </div>
+                            </div>
+                        </article>
+                    }
+                </div>
+
+                <div id="emptySearchState" class="dt-empty-state" hidden>
+                    <i class="fas fa-search"></i>
+                    <h3>No matching operations</h3>
+                    <p>Broaden the search query to reveal more events, entities, or usernames.</p>
+                </div>
+
+                @if (totalPages > 1)
+                {
+                    <div class="dt-pagination">
+                        @if (currentPage > 1)
+                        {
+                            <a href="@Url.Action("Index", "History", new { page = currentPage - 1 })" aria-label="Previous page">
+                                <i class="fas fa-chevron-left"></i>
+                            </a>
+                        }
+                        else
+                        {
+                            <span class="disabled"><i class="fas fa-chevron-left"></i></span>
+                        }
+
+                        @{
+                            var startPage = Math.Max(1, currentPage - 2);
+                            var endPage = Math.Min(totalPages, currentPage + 2);
+                        }
+
+                        @if (startPage > 1)
+                        {
+                            <a href="@Url.Action("Index", "History", new { page = 1 })">1</a>
+                            @if (startPage > 2)
+                            {
+                                <span class="dt-pagination-ellipsis">…</span>
+                            }
+                        }
+
+                        @for (var pageNumber = startPage; pageNumber <= endPage; pageNumber++)
+                        {
+                            if (pageNumber == currentPage)
+                            {
+                                <span class="active">@pageNumber</span>
+                            }
+                            else
+                            {
+                                <a href="@Url.Action("Index", "History", new { page = pageNumber })">@pageNumber</a>
+                            }
+                        }
+
+                        @if (endPage < totalPages)
+                        {
+                            @if (endPage < totalPages - 1)
+                            {
+                                <span class="dt-pagination-ellipsis">…</span>
+                            }
+                            <a href="@Url.Action("Index", "History", new { page = totalPages })">@totalPages</a>
+                        }
+
+                        @if (currentPage < totalPages)
+                        {
+                            <a href="@Url.Action("Index", "History", new { page = currentPage + 1 })" aria-label="Next page">
+                                <i class="fas fa-chevron-right"></i>
+                            </a>
+                        }
+                        else
+                        {
+                            <span class="disabled"><i class="fas fa-chevron-right"></i></span>
+                        }
+                    </div>
+                }
+            </section>
+
+            <aside class="dt-dashboard-rail">
+                <section class="dt-rail-card">
+                    <div class="dt-section-header">
+                        <div>
+                            <span class="dt-section-title">Review guidance</span>
+                            <p class="dt-section-copy">Use the log to confirm ownership, review unexpected deletes, and track bulk changes.</p>
+                        </div>
+                    </div>
+                    <div class="dt-rich-copy">
+                        <ul>
+                            <li>Search by product or license name to isolate a single record history.</li>
+                            <li>Review import events when stock counts change in larger batches.</li>
+                            <li>Use usernames to validate ownership for high-impact actions.</li>
+                        </ul>
+                    </div>
+                </section>
+            </aside>
+        </div>
+    }
+    else
+    {
+        <div class="dt-empty-state">
+            <i class="fas fa-clock-rotate-left"></i>
+            <h3>No history yet</h3>
+            <p>Operations will be logged automatically as inventory and licenses are updated.</p>
+        </div>
+    }
+</div>

@@ -1,0 +1,223 @@
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
+@{
+    var username = Context.Session.GetString("Username") ?? "Guest";
+    var userRole = Context.Session.GetString("UserRole") ?? "User";
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var currentPath = Context.Request.Path.Value?.ToLowerInvariant() ?? "";
+    var activePage = ViewData["ActivePage"]?.ToString() ?? "";
+    var pageTitle = ViewData["Title"]?.ToString() ?? "Workspace";
+    var pageSubtitle = ViewData["PageSubtitle"]?.ToString() ?? "Track inventory, licensing, access, and activity from one protected workspace.";
+    var userInitial = !string.IsNullOrWhiteSpace(username) ? username.Substring(0, 1).ToUpperInvariant() : "G";
+    var workspaceLabel = userRole == "Admin" ? "Admin access" : "Member access";
+    var antiForgeryToken = Antiforgery.GetAndStoreTokens(Context).RequestToken;
+    var isAdmin = string.Equals(userRole, "Admin", StringComparison.OrdinalIgnoreCase);
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content="DevToolsManager is an authenticated workspace for inventory, licensing, and operational history." />
+    <meta name="csrf-token" content="@antiForgeryToken" />
+    <title>@pageTitle · DevToolsManager</title>
+    <link rel="icon" href="~/favicon.svg" type="image/svg+xml" />
+    <link rel="alternate icon" href="~/favicon.ico" type="image/x-icon" />
+    <link rel="preload" href="~/lib/fonts/inter-regular.woff2" as="font" type="font/woff2" crossorigin />
+    <script>
+        (() => {
+            try {
+                const t = window.localStorage.getItem('dt-theme') || 'light';
+                const a = window.localStorage.getItem('dt-accent') || 'blue';
+                const d = window.localStorage.getItem('dt-density') || 'comfortable';
+                const m = window.localStorage.getItem('dt-motion') || 'standard';
+                document.documentElement.setAttribute('data-theme', t);
+                document.documentElement.setAttribute('data-accent', a);
+                document.documentElement.setAttribute('data-density', d);
+                document.documentElement.setAttribute('data-motion', m);
+                document.documentElement.style.colorScheme = t;
+            } catch {
+                document.documentElement.setAttribute('data-theme', 'light');
+                document.documentElement.setAttribute('data-accent', 'blue');
+                document.documentElement.setAttribute('data-density', 'comfortable');
+                document.documentElement.setAttribute('data-motion', 'standard');
+                document.documentElement.style.colorScheme = 'light';
+            }
+        })();
+    </script>
+    <link rel="stylesheet" href="~/lib/fontawesome.min.css" />
+    <link rel="stylesheet" href="~/css/devtools.css" />
+    <link rel="stylesheet" href="~/css/devtools.tokens.css" />
+    <link rel="stylesheet" href="~/css/devtools.layout.css" />
+    <link rel="stylesheet" href="~/css/devtools.components.css" />
+    <link rel="stylesheet" href="~/css/devtools.pages.css" />
+    <link rel="stylesheet" href="~/css/devtools.motion.css" />
+</head>
+<body class="dt-body">
+    <div class="dt-app-wrapper">
+        <aside class="dt-sidebar" id="sidebar" role="navigation" aria-label="Primary navigation">
+            <div class="dt-sidebar-brand">
+                <a href="/" class="dt-sidebar-brand-link">
+                    <img src="~/favicon.svg" alt="DevToolsManager" class="dt-sidebar-brand-mark" />
+                    <div class="dt-sidebar-brand-copy">
+                        <span class="dt-sidebar-kicker">Workspace</span>
+                        <strong>DevToolsManager</strong>
+                    </div>
+                </a>
+            </div>
+
+            <nav class="dt-sidebar-nav">
+                <span class="dt-sidebar-label">Navigation</span>
+                <a href="/"
+                   class="dt-nav-link @(activePage == "Dashboard" || (string.IsNullOrEmpty(activePage) && currentController == "Home") ? "active" : "")"
+                   aria-current="@(activePage == "Dashboard" || (string.IsNullOrEmpty(activePage) && currentController == "Home") ? "page" : null)">
+                    <i class="fas fa-chart-line"></i>
+                    <span class="dt-nav-link-copy">
+                        <strong>Dashboard</strong>
+                    </span>
+                </a>
+                <a href="/inventory"
+                   class="dt-nav-link @(activePage == "Inventory" || (string.IsNullOrEmpty(activePage) && currentPath.StartsWith("/inventory")) ? "active" : "")"
+                   aria-current="@(activePage == "Inventory" || (string.IsNullOrEmpty(activePage) && currentPath.StartsWith("/inventory")) ? "page" : null)">
+                    <i class="fas fa-boxes-stacked"></i>
+                    <span class="dt-nav-link-copy">
+                        <strong>Inventory</strong>
+                    </span>
+                </a>
+                <a href="/licenses"
+                   class="dt-nav-link @(activePage == "Licenses" || (string.IsNullOrEmpty(activePage) && currentPath.StartsWith("/licenses")) ? "active" : "")"
+                   aria-current="@(activePage == "Licenses" || (string.IsNullOrEmpty(activePage) && currentPath.StartsWith("/licenses")) ? "page" : null)">
+                    <i class="fas fa-key"></i>
+                    <span class="dt-nav-link-copy">
+                        <strong>Licenses</strong>
+                    </span>
+                </a>
+                <a href="/history"
+                   class="dt-nav-link @(activePage == "History" || (string.IsNullOrEmpty(activePage) && currentPath.StartsWith("/history")) ? "active" : "")"
+                   aria-current="@(activePage == "History" || (string.IsNullOrEmpty(activePage) && currentPath.StartsWith("/history")) ? "page" : null)">
+                    <i class="fas fa-clock-rotate-left"></i>
+                    <span class="dt-nav-link-copy">
+                        <strong>History</strong>
+                    </span>
+                </a>
+                @if (isAdmin)
+                {
+                    <a href="/users"
+                       class="dt-nav-link @(activePage == "Users" || (string.IsNullOrEmpty(activePage) && currentPath.StartsWith("/users")) ? "active" : "")"
+                       aria-current="@(activePage == "Users" || (string.IsNullOrEmpty(activePage) && currentPath.StartsWith("/users")) ? "page" : null)">
+                        <i class="fas fa-user-group"></i>
+                        <span class="dt-nav-link-copy">
+                            <strong>Users</strong>
+                        </span>
+                    </a>
+                }
+            </nav>
+
+            <div class="dt-sidebar-utilities">
+                <div class="dt-sidebar-card dt-sidebar-user">
+                    <div class="dt-avatar">@userInitial</div>
+                    <div class="dt-sidebar-card-copy">
+                        <strong>@username</strong>
+                        <span>@workspaceLabel</span>
+                    </div>
+                    <span class="dt-user-pill">@userRole</span>
+                </div>
+
+                <div class="dt-sidebar-actions">
+                    <a href="/auth/change-password" class="dt-btn dt-btn-subtle dt-btn-sm dt-btn-block">
+                        <i class="fas fa-shield-halved"></i>
+                        <span>Security settings</span>
+                    </a>
+                    <form action="/auth/logout" method="post" class="dt-sidebar-form">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="dt-btn dt-btn-danger-ghost dt-btn-sm dt-btn-block">
+                            <i class="fas fa-right-from-bracket"></i>
+                            <span>Sign out</span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <span class="dt-version">Protected workspace</span>
+        </aside>
+
+        <div class="dt-sidebar-overlay" id="sidebarOverlay"></div>
+
+        <div class="dt-main-wrapper">
+            <header class="dt-topbar" role="banner">
+                <div class="dt-topbar-left">
+                    <button class="dt-hamburger" id="sidebarToggle" type="button" aria-label="Toggle sidebar" aria-expanded="false" aria-controls="sidebar">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <div class="dt-topbar-context">
+                        <h1 class="dt-page-title">@pageTitle</h1>
+                        <p class="dt-topbar-subtitle">@pageSubtitle</p>
+                    </div>
+                </div>
+
+                <div class="dt-topbar-right">
+                    <label class="dt-search-wrap" for="globalSearch">
+                        <i class="fas fa-search"></i>
+                        <input type="text"
+                               id="globalSearch"
+                               class="dt-search-input"
+                               placeholder="Filter the visible content on this page"
+                               autocomplete="off"
+                               aria-label="Search data on this page" />
+                        <kbd class="dt-search-kbd" aria-hidden="true">Ctrl+K</kbd>
+                    </label>
+
+                    <div class="dt-topbar-actions">
+                        @RenderSection("TopbarActions", required: false)
+                    </div>
+                </div>
+            </header>
+
+            <main class="dt-content" id="main-content" role="main">
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+
+    <div id="toast-container" role="status" aria-live="polite" aria-atomic="true"></div>
+    <input type="hidden" id="server-toast-success" value="@TempData["SuccessMessage"]" />
+    <input type="hidden" id="server-toast-error" value="@TempData["ErrorMessage"]" />
+    <input type="hidden" id="server-toast-warning" value="@TempData["WarningMessage"]" />
+
+    <div class="dt-modal" id="confirmModal" hidden aria-hidden="true">
+        <div class="dt-modal-backdrop"></div>
+        <div class="dt-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="confirmModalLabel" aria-describedby="confirmModal-message">
+            <div class="dt-modal-panel" tabindex="-1">
+                <div class="dt-modal-header">
+                    <h2 class="dt-modal-title" id="confirmModalLabel">Confirm action</h2>
+                    <button type="button" class="dt-modal-close" data-modal-close aria-label="Close dialog">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="dt-modal-body">
+                    <p id="confirmModal-message">Please confirm this action.</p>
+                </div>
+                <div class="dt-modal-footer">
+                    <button type="button" class="dt-btn dt-btn-ghost" data-modal-close>Cancel</button>
+                    <form id="confirmModal-form" method="post" class="dt-inline-form">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="dt-btn dt-btn-danger">
+                            <i class="fas fa-check"></i>
+                            <span id="confirmModal-buttonText">Confirm</span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (activePage == "Dashboard" || (string.IsNullOrEmpty(activePage) && currentController == "Home"))
+    {
+        <script src="~/lib/chart.min.js"></script>
+    }
+    @await Html.PartialAsync("_WorkspaceSettings")
+    <script src="~/js/devtools.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

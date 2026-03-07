@@ -1,0 +1,125 @@
+@model LicenseFormViewModel
+@{
+    ViewData["ActivePage"] = "Licenses";
+    ViewData["Title"] = "Edit License";
+    ViewData["PageSubtitle"] = "Update license details while keeping ownership and renewal data clear.";
+}
+
+@section TopbarActions {
+    <a href="/licenses" class="dt-btn dt-btn-ghost">
+        <i class="fas fa-arrow-left"></i>
+        <span>Back to licenses</span>
+    </a>
+}
+
+<div class="dt-editor-shell">
+    <div class="dt-page-header">
+        <div class="dt-page-header-copy">
+            <span class="dt-page-eyebrow">License details</span>
+            <h2 class="dt-page-heading">Edit license</h2>
+            <p class="dt-page-summary">Update software, assignment, and renewal details without losing context.</p>
+        </div>
+        <div class="dt-page-header-meta">
+            <span class="dt-chip">Existing record</span>
+            <span class="dt-chip">Status-aware</span>
+        </div>
+    </div>
+
+    <form asp-action="Edit" asp-controller="Licenses" asp-route-id="@Model.Id" method="post" class="dt-editor-shell">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="Id" />
+
+        <div class="dt-editor-grid">
+            <div class="dt-editor-main">
+                <section class="dt-editor-panel">
+                    <div class="dt-editor-panel-head">
+                        <span class="dt-section-title">License identity</span>
+                        <p class="dt-section-copy">Update <strong>@Model.SoftwareName</strong> with the details the team should trust throughout the workspace.</p>
+                    </div>
+
+                    <div class="dt-form-group">
+                        <label asp-for="SoftwareName">Software name <span class="dt-required">*</span></label>
+                        <input asp-for="SoftwareName" class="dt-form-control" />
+                        <span asp-validation-for="SoftwareName" class="dt-validation-error"></span>
+                    </div>
+
+                    <div class="dt-form-group">
+                        <label asp-for="LicenseKey">License key <span class="dt-required">*</span></label>
+                        <input asp-for="LicenseKey" class="dt-form-control dt-code-input" />
+                        <span asp-validation-for="LicenseKey" class="dt-validation-error"></span>
+                    </div>
+
+                    <div class="dt-field-grid">
+                        <div class="dt-form-group">
+                            <label asp-for="Version">Version</label>
+                            <input asp-for="Version" class="dt-form-control" />
+                        </div>
+                        <div class="dt-form-group">
+                            <label asp-for="Status">Status</label>
+                            <select asp-for="Status" asp-items="Html.GetEnumSelectList<DevToolsManager.Models.LicenseStatus>()" class="dt-form-control"></select>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="dt-editor-panel">
+                    <div class="dt-editor-panel-head">
+                        <span class="dt-section-title">Lifecycle context</span>
+                        <p class="dt-section-copy">Keep assignment, notes, and renewal timing aligned with the current state of the license.</p>
+                    </div>
+
+                    <div class="dt-field-grid">
+                        <div class="dt-form-group">
+                            <label asp-for="AssignedTo">Assigned to</label>
+                            <input asp-for="AssignedTo" class="dt-form-control" />
+                        </div>
+                        <div class="dt-form-group">
+                            <label asp-for="ExpiryDate">Expiration date</label>
+                            <input asp-for="ExpiryDate" type="date" class="dt-form-control" />
+                        </div>
+                    </div>
+
+                    <div class="dt-form-group">
+                        <label asp-for="Notes">Notes</label>
+                        <textarea asp-for="Notes" class="dt-form-control"></textarea>
+                    </div>
+                </section>
+            </div>
+
+            <aside class="dt-editor-aside">
+                <section class="dt-editor-sidecard">
+                    <div class="dt-editor-panel-head">
+                        <span class="dt-section-title">Update checklist</span>
+                        <p class="dt-section-copy">Use these reminders to keep lifecycle data trustworthy after every change.</p>
+                    </div>
+                    <ul class="dt-editor-list">
+                        <li>Confirm the assignee still reflects the person or team actively using the seat.</li>
+                        <li>Review expiration alongside status so active licenses do not appear unexpectedly at risk.</li>
+                        <li>Capture operational notes when renewals, transfers, or exceptions need future context.</li>
+                    </ul>
+                </section>
+
+                <section class="dt-editor-sidecard">
+                    <div class="dt-editor-panel-head">
+                        <span class="dt-section-title">Governance note</span>
+                        <p class="dt-section-copy">Changes here update the dashboard, the license table, and the history log immediately after save.</p>
+                    </div>
+                    <div class="dt-rich-copy">
+                        <p>Use this editor for accuracy-first changes so renewal alerts and ownership records remain dependable for the broader team.</p>
+                    </div>
+                </section>
+            </aside>
+        </div>
+
+        <div class="dt-editor-actions">
+            <button type="submit" class="dt-btn dt-btn-primary">
+                <i class="fas fa-floppy-disk"></i>
+                <span>Update license</span>
+            </button>
+            <a href="/licenses" class="dt-btn dt-btn-ghost">Cancel</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

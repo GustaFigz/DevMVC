@@ -1,0 +1,173 @@
+@model DashboardViewModel
+@{
+    var topCategories = Model.CategoryDistribution.OrderByDescending(entry => entry.Value).ThenBy(entry => entry.Key).Take(5).ToList();
+}
+
+<div class="dt-dashboard-grid dt-dashboard-grid-clean">
+    <div class="dt-dashboard-main">
+        <section class="dt-section" data-dashboard-panel="overview">
+            <div class="dt-section-header">
+                <div>
+                    <span class="dt-section-title">Inventory posture</span>
+                </div>
+                <span class="dt-chip" data-dashboard-category-count>@(Model.CategoryDistribution.Any() ? $"{Model.CategoryDistribution.Count} categories" : "No categories yet")</span>
+            </div>
+
+            <div class="dt-dashboard-overview-grid">
+                <div class="dt-chart-shell">
+                    <div class="dt-chart-empty" data-dashboard-chart-empty @(Model.CategoryDistribution.Any() ? "hidden" : null)>
+                        <i class="fas fa-chart-pie"></i>
+                        <h3>No category breakdown yet</h3>
+                        <p>Add products with categories to unlock the portfolio map.</p>
+                    </div>
+
+                    <div class="dt-chart-area" data-dashboard-chart-area @(!Model.CategoryDistribution.Any() ? "hidden" : null)>
+                        <div class="dt-chart-canvas">
+                            <canvas id="categoryChart"></canvas>
+                        </div>
+                        <ul class="dt-chart-summary" data-dashboard-category-list>
+                            @foreach (var category in topCategories)
+                            {
+                                <li>
+                                    <span>@category.Key</span>
+                                    <strong>@category.Value</strong>
+                                </li>
+                            }
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="dt-signal-grid">
+                    <article class="dt-signal-card">
+                        <span>Inventory status</span>
+                        <strong data-dashboard-status>@Model.StockStatus</strong>
+                        <p>Average stock is <span data-dashboard-metric="average-stock-display">@Model.AverageStock.ToString("F1")</span> units across the current catalog.</p>
+                    </article>
+                    <article class="dt-signal-card">
+                        <span>Healthy stock</span>
+                        <strong data-dashboard-metric="healthy-stock" data-count-up>@Model.HealthyStockCount</strong>
+                        <p>Products operating above threshold and ready for normal demand.</p>
+                    </article>
+                    <article class="dt-signal-card">
+                        <span>Assigned licenses</span>
+                        <strong data-dashboard-metric="assigned-licenses" data-count-up>@Model.AssignedLicensesCount</strong>
+                        <p>@(Model.TotalLicenses == 0 ? "No licenses tracked yet." : $"{Math.Max(Model.TotalLicenses - Model.AssignedLicensesCount, 0)} records still need ownership.")</p>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <section class="dt-section" data-dashboard-panel="stock">
+            <div class="dt-section-header">
+                <div>
+                    <span class="dt-section-title">Stock attention</span>
+                </div>
+                <a href="/inventory?stockFilter=low" class="dt-chip">Open filtered inventory</a>
+            </div>
+
+            <div class="dt-watch-list" data-dashboard-stock-list>
+                @if (Model.StockAlertProducts.Any())
+                {
+                    @foreach (var product in Model.StockAlertProducts)
+                    {
+                        var isCritical = product.Quantity == 0;
+                        <article class="dt-watch-item" data-search-terms="@($"{product.Name} {product.Category} {product.Location} {product.Quantity} {product.MinStock}".ToLowerInvariant())">
+                            <div class="dt-watch-item-main">
+                                <div>
+                                    <span class="dt-watch-item-kicker">@product.Category</span>
+                                    <strong>@product.Name</strong>
+                                    <p>@(string.IsNullOrWhiteSpace(product.Location) ? "Location not set" : product.Location)</p>
+                                </div>
+                                <span class="dt-badge @(isCritical ? "dt-badge-expired" : "dt-badge-expiring")">@(isCritical ? "Unavailable" : "Low stock")</span>
+                            </div>
+                            <div class="dt-watch-item-meta">
+                                <span>@(product.Quantity == 0 ? "0 available" : $"{product.Quantity} available") · Min @product.MinStock</span>
+                                <a href="/inventory/edit/@product.Id" class="dt-widget-link">Open item</a>
+                            </div>
+                        </article>
+                    }
+                }
+                else
+                {
+                    <div class="dt-empty-state dt-empty-state-inline">
+                        <i class="fas fa-check"></i>
+                        <h3>No stock blockers</h3>
+                        <p>The catalog is operating above the defined thresholds right now.</p>
+                    </div>
+                }
+            </div>
+        </section>
+
+        <section class="dt-section" data-dashboard-panel="activity">
+            <div class="dt-section-header">
+                <div>
+                    <span class="dt-section-title">Recent activity</span>
+                </div>
+                <a href="/history" class="dt-chip">Open history</a>
+            </div>
+
+            <div class="dt-activity-feed" data-dashboard-activity-list>
+                @if (Model.RecentOperations.Any())
+                {
+                    @foreach (var item in Model.RecentOperations)
+                    {
+                        var badgeClass = item.Operation.ToLowerInvariant() switch
+                        {
+                            "add" => "dt-history-badge-success",
+                            "edit" => "dt-history-badge-info",
+                            "delete" => "dt-history-badge-danger",
+                            "import" => "dt-history-badge-purple",
+                            _ => "dt-history-badge-warning"
+                        };
+                        var badgeLabel = item.Operation.ToLowerInvariant() switch
+                        {
+                            "add" => "Added",
+                            "edit" => "Edited",
+                            "delete" => "Deleted",
+                            "import" => "Imported",
+                            _ => item.Operation
+                        };
+                        var icon = item.Operation.ToLowerInvariant() switch
+                        {
+                            "add" => "fa-plus",
+                            "edit" => "fa-pen",
+                            "delete" => "fa-trash",
+                            "import" => "fa-upload",
+                            _ => "fa-circle-info"
+                        };
+
+                        <article class="dt-activity-item" data-search-terms="@($"{item.Operation} {item.EntityType} {item.EntityName} {item.Details} {item.Username}".ToLowerInvariant())">
+                            <div class="dt-activity-icon">
+                                <i class="fas @icon"></i>
+                            </div>
+                            <div class="dt-activity-body">
+                                <div class="dt-activity-top">
+                                    <div class="dt-activity-tags">
+                                        <span class="dt-history-badge @badgeClass">@badgeLabel</span>
+                                        <span class="dt-chip">@item.EntityType</span>
+                                    </div>
+                                    <time class="dt-history-time" datetime="@item.Timestamp.ToString("O")">@item.Timestamp.ToLocalTime().ToString("HH:mm")</time>
+                                </div>
+                                <p class="dt-activity-copy"><strong>@item.EntityName</strong>@(string.IsNullOrWhiteSpace(item.Details) ? string.Empty : $" - {item.Details}")</p>
+                                <div class="dt-activity-meta">
+                                    <span><i class="fas fa-user"></i>@(string.IsNullOrWhiteSpace(item.Username) ? "System" : item.Username)</span>
+                                    <span><i class="fas fa-calendar-days"></i>@item.Timestamp.ToLocalTime().ToString("MMM dd")</span>
+                                </div>
+                            </div>
+                        </article>
+                    }
+                }
+                else
+                {
+                    <div class="dt-empty-state dt-empty-state-inline">
+                        <i class="fas fa-wave-square"></i>
+                        <h3>No activity yet</h3>
+                        <p>Changes will appear here as the workspace starts being used.</p>
+                    </div>
+                }
+            </div>
+        </section>
+    </div>
+
+    @await Html.PartialAsync("_DashboardRail")
+</div>

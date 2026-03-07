@@ -1,0 +1,65 @@
+<button type="button"
+        class="dt-settings-trigger"
+        id="settingsTrigger"
+        aria-label="Open site preferences"
+        aria-controls="settingsPanel"
+        aria-expanded="false"
+        title="Preferences (Ctrl+.)">
+    <i class="fas fa-sliders"></i>
+</button>
+
+<div class="dt-settings-panel"
+     id="settingsPanel"
+     role="dialog"
+     aria-label="Site preferences"
+     aria-hidden="true">
+
+    <div class="dt-settings-panel-head">
+        <div>
+            <span>Preferences</span>
+            <small>Appearance and feel</small>
+        </div>
+        <button type="button" class="dt-settings-close" id="settingsClose" aria-label="Close preferences">
+            <i class="fas fa-xmark"></i>
+        </button>
+    </div>
+
+    <div class="dt-settings-section">
+        <span class="dt-settings-label">Theme</span>
+        <button type="button"
+                class="dt-btn dt-btn-subtle dt-btn-sm dt-btn-block dt-theme-toggle"
+                data-theme-toggle
+                aria-label="Toggle color theme"
+                aria-pressed="false">
+            <i class="fas fa-sun"></i>
+            <span data-theme-label>Light theme</span>
+        </button>
+    </div>
+
+    <div class="dt-settings-section">
+        <span class="dt-settings-label">Accent</span>
+        <div class="dt-accent-swatches">
+            <button type="button" class="dt-accent-swatch" data-accent-swatch="blue" title="Blue" aria-label="Blue accent"></button>
+            <button type="button" class="dt-accent-swatch" data-accent-swatch="green" title="Green" aria-label="Green accent"></button>
+            <button type="button" class="dt-accent-swatch" data-accent-swatch="purple" title="Purple" aria-label="Purple accent"></button>
+            <button type="button" class="dt-accent-swatch" data-accent-swatch="pink" title="Pink" aria-label="Pink accent"></button>
+            <button type="button" class="dt-accent-swatch" data-accent-swatch="orange" title="Orange" aria-label="Orange accent"></button>
+        </div>
+    </div>
+
+    <div class="dt-settings-section">
+        <span class="dt-settings-label">Density</span>
+        <div class="dt-density-options">
+            <button type="button" class="dt-btn dt-btn-subtle dt-btn-sm" data-density-option="comfortable" aria-pressed="true">Comfortable</button>
+            <button type="button" class="dt-btn dt-btn-subtle dt-btn-sm" data-density-option="compact" aria-pressed="false">Compact</button>
+        </div>
+    </div>
+
+    <div class="dt-settings-section">
+        <span class="dt-settings-label">Motion</span>
+        <div class="dt-motion-options">
+            <button type="button" class="dt-btn dt-btn-subtle dt-btn-sm" data-motion-option="standard" aria-pressed="true">Standard</button>
+            <button type="button" class="dt-btn dt-btn-subtle dt-btn-sm" data-motion-option="quiet" aria-pressed="false">Quiet</button>
+        </div>
+    </div>
+</div>

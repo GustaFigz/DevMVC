@@ -1,0 +1,81 @@
+@model IEnumerable<DevToolsManager.Models.Product>
+
+@foreach (var item in Model)
+{
+    var rowClass = item.Quantity == 0 ? "dt-row-out-of-stock" : item.IsLowStock ? "dt-row-low-stock" : string.Empty;
+    var statusClass = item.Quantity == 0 ? "danger" : item.IsLowStock ? "warning" : "success";
+    var statusText = item.Quantity == 0 ? "Out of stock" : item.IsLowStock ? $"Below minimum ({item.MinStock})" : $"{item.Quantity} in stock";
+    var stockState = item.Quantity == 0 ? "out" : item.IsLowStock ? "low" : "healthy";
+    var usesStockSubtitle = string.IsNullOrWhiteSpace(item.Notes);
+    var subtitle = string.IsNullOrWhiteSpace(item.Notes) ? statusText : item.Notes!;
+    var thresholdCopy = item.MinStock > 0 ? $"Minimum {item.MinStock}" : "No minimum threshold";
+    var imageSource = !string.IsNullOrWhiteSpace(item.ImagePath) && item.ImagePath.StartsWith("/", System.StringComparison.Ordinal)
+        ? item.ImagePath
+        : $"/uploads/products/{item.ImagePath}";
+
+    <tr class="dt-table-row @rowClass"
+        data-product-id="@item.Id"
+        data-min-stock="@item.MinStock"
+        data-stock-state="@stockState"
+        data-favorite="@(item.IsFavorite ? "true" : "false")"
+        data-uses-stock-subtitle="@(usesStockSubtitle ? "true" : "false")"
+        data-search-terms="@($"{item.Name} {item.Category} {item.Serial} {item.Location} {item.Notes}".ToLowerInvariant())">
+        <td class="dt-col-checkbox">
+            <input type="checkbox" class="dt-checkbox row-checkbox" value="@item.Id" aria-label="Select @item.Name" />
+        </td>
+        <td class="dt-col-image">
+            @if (!string.IsNullOrWhiteSpace(item.ImagePath))
+            {
+                <img src="@Url.Content(imageSource)" class="dt-product-img" alt="@item.Name" />
+            }
+            else
+            {
+                <div class="dt-product-img-placeholder">
+                    <i class="fas fa-box"></i>
+                </div>
+            }
+        </td>
+        <td>
+            <div class="dt-entity-stack">
+                <span class="dt-entity-title">@item.Name</span>
+                <span class="dt-entity-subtitle" data-row-subtitle>@subtitle</span>
+                <div class="dt-row-tags">
+                    <span class="dt-chip dt-chip-success" data-favorite-badge hidden="@(!item.IsFavorite)"><i class="fas fa-star"></i>Priority</span>
+                    <span class="dt-chip">@thresholdCopy</span>
+                </div>
+            </div>
+        </td>
+        <td><span class="dt-badge dt-badge-active">@item.Category</span></td>
+        <td><code class="dt-code">@(string.IsNullOrWhiteSpace(item.Serial) ? "—" : item.Serial)</code></td>
+        <td class="text-muted">@(string.IsNullOrWhiteSpace(item.Location) ? "Not set" : item.Location)</td>
+        <td>
+            <div class="dt-entity-stack">
+                <div class="dt-stock-controls">
+                    <button type="button" class="dt-stock-btn" data-product-id="@item.Id" data-stock-delta="-1" aria-label="Decrease quantity for @item.Name">
+                        <i class="fas fa-minus"></i>
+                    </button>
+                    <span class="dt-stock-value" id="qty-@item.Id">@item.Quantity</span>
+                    <button type="button" class="dt-stock-btn" data-product-id="@item.Id" data-stock-delta="1" aria-label="Increase quantity for @item.Name">
+                        <i class="fas fa-plus"></i>
+                    </button>
+                </div>
+                <span class="dt-status-note @statusClass">@statusText</span>
+                <span class="dt-entity-subtitle">@thresholdCopy</span>
+            </div>
+        </td>
+        <td class="dt-cell-right"><strong>@item.Price.ToString("C2")</strong></td>
+        <td class="dt-cell-right">
+            <div class="dt-action-group">
+                <button type="button" class="dt-btn-icon fav @(item.IsFavorite ? "active" : string.Empty)" data-favorite-toggle data-product-id="@item.Id" aria-label="Toggle favorite for @item.Name">
+                    <i id="fav-@item.Id" class="@(item.IsFavorite ? "fas" : "far") fa-star"></i>
+                </button>
+                <a href="/inventory/edit/@item.Id" class="dt-btn-icon edit" aria-label="Edit @item.Name">
+                    <i class="fas fa-pen"></i>
+                </a>
+                <button type="button" class="dt-btn-icon delete" data-confirm-url="/inventory/delete/@item.Id" data-confirm-name="@item.Name" aria-label="Delete @item.Name">
+                    <i class="fas fa-trash"></i>
+                </button>
+            </div>
+        </td>
+    </tr>
+}

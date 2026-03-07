@@ -1,0 +1,119 @@
+@model UserManagementViewModel
+@{
+    var adminCount = Model.Users.Count(user => string.Equals(user.Role, "Admin", StringComparison.OrdinalIgnoreCase));
+    var signedInCount = Model.Users.Count(user => user.LastLoginAt.HasValue);
+}
+
+@section TopbarActions {
+    <a href="#createUserForm" class="dt-btn dt-btn-primary">
+        <i class="fas fa-user-plus"></i>
+        <span>Create account</span>
+    </a>
+}
+
+<div class="dt-dashboard-shell dt-user-shell">
+    <div class="dt-page-header">
+        <div class="dt-page-header-copy">
+            <h2 class="dt-page-heading">Users</h2>
+        </div>
+        <div class="dt-page-header-meta">
+            <span class="dt-chip">@Model.Users.Count accounts</span>
+            <span class="dt-chip dt-chip-success">@adminCount admins</span>
+            <span class="dt-chip">@signedInCount signed in before</span>
+        </div>
+    </div>
+
+    <div class="dt-user-grid">
+        <section class="dt-section">
+            <div class="dt-section-header">
+                <div>
+                    <span class="dt-section-title">Create account</span>
+                    <p class="dt-section-copy">Provision new workspace access here instead of exposing public sign-up.</p>
+                </div>
+            </div>
+
+            @if (!ViewData.ModelState.IsValid && ViewData.ModelState.ErrorCount > 0)
+            {
+                <div class="dt-auth-error">
+                    <i class="fas fa-circle-exclamation"></i>
+                    <div>
+                        @foreach (var error in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                        {
+                            <div>@error.ErrorMessage</div>
+                        }
+                    </div>
+                </div>
+            }
+
+            <form id="createUserForm" asp-action="Create" asp-controller="Users" method="post" class="dt-form-grid">
+                @Html.AntiForgeryToken()
+
+                <div class="dt-form-group">
+                    <label asp-for="Username">Username</label>
+                    <input asp-for="Username" class="dt-form-control" placeholder="Choose a username" autocomplete="off" />
+                    <span asp-validation-for="Username" class="dt-validation-error"></span>
+                </div>
+
+                <div class="dt-form-group">
+                    <label asp-for="Role">Access role</label>
+                    <select asp-for="Role" class="dt-form-control">
+                        <option value="User">User</option>
+                        <option value="Admin">Admin</option>
+                    </select>
+                    <span asp-validation-for="Role" class="dt-validation-error"></span>
+                </div>
+
+                <div class="dt-form-group">
+                    <label asp-for="Password">Temporary password</label>
+                    <input asp-for="Password" type="password" class="dt-form-control" placeholder="Create a temporary password" />
+                    <span asp-validation-for="Password" class="dt-validation-error"></span>
+                </div>
+
+                <div class="dt-form-group">
+                    <label asp-for="ConfirmPassword">Confirm password</label>
+                    <input asp-for="ConfirmPassword" type="password" class="dt-form-control" placeholder="Repeat the password" />
+                    <span asp-validation-for="ConfirmPassword" class="dt-validation-error"></span>
+                </div>
+
+                <button type="submit" class="dt-btn dt-btn-primary">
+                    <i class="fas fa-user-plus"></i>
+                    <span>Create account</span>
+                </button>
+            </form>
+        </section>
+
+        <section class="dt-section">
+            <div class="dt-section-header">
+                <div>
+                    <span class="dt-section-title">Current access</span>
+                    <p class="dt-section-copy">Review who can enter the workspace and which accounts already signed in.</p>
+                </div>
+            </div>
+
+            <div class="dt-user-list">
+                @foreach (var user in Model.Users)
+                {
+                    var isAdmin = string.Equals(user.Role, "Admin", StringComparison.OrdinalIgnoreCase);
+                    var initial = !string.IsNullOrWhiteSpace(user.Username) ? user.Username[..1].ToUpperInvariant() : "U";
+                    <article class="dt-user-row">
+                        <div class="dt-user-row-main">
+                            <div class="dt-avatar dt-user-avatar">@initial</div>
+                            <div class="dt-entity-stack">
+                                <span class="dt-entity-title">@user.Username</span>
+                                <span class="dt-entity-subtitle">Created @user.CreatedAt.ToLocalTime().ToString("MMM dd, yyyy")</span>
+                            </div>
+                        </div>
+                        <div class="dt-user-row-meta">
+                            <span class="dt-chip @(isAdmin ? "dt-chip-success" : string.Empty)">@user.Role</span>
+                            <span class="dt-user-row-time">@(user.LastLoginAt.HasValue ? $"Last sign-in {user.LastLoginAt.Value.ToLocalTime():MMM dd, HH:mm}" : "Never signed in")</span>
+                        </div>
+                    </article>
+                }
+            </div>
+        </section>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

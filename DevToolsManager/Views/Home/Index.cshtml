@@ -1,0 +1,102 @@
+@model DashboardViewModel
+@using Microsoft.AspNetCore.Http
+@using System.Text.Json
+@{
+    ViewData["Title"] = "Dashboard";
+    ViewData["ActivePage"] = "Dashboard";
+    ViewData["PageSubtitle"] = "A cleaner view of what needs attention across stock, licenses, and recent work.";
+
+    var hour = DateTime.Now.Hour;
+    var greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+    var username = Context.Session.GetString("Username") ?? "Operator";
+    var stockAttentionCount = Model.LowStockCount + Model.OutOfStockCount;
+    var licensesAtRisk = Model.ExpiredLicensesCount + Model.ExpiringLicensesCount;
+    var criticalAlerts = Model.CriticalAlertsCount;
+    var warningAlerts = Model.WarningAlertsCount;
+    var lastUpdatedLocal = Model.LastUpdated.ToLocalTime();
+    var lastUpdatedIso = lastUpdatedLocal.ToString("O");
+    var lastUpdatedLabel = lastUpdatedLocal.ToString("MMM dd, yyyy 'at' HH:mm");
+    var categoryLabelsJson = JsonSerializer.Serialize(Model.CategoryDistribution.Keys.ToArray());
+    var categoryValuesJson = JsonSerializer.Serialize(Model.CategoryDistribution.Values.ToArray());
+    var topCategories = Model.CategoryDistribution.OrderByDescending(entry => entry.Value).ThenBy(entry => entry.Key).Take(5).ToList();
+    var boardTone = criticalAlerts > 0 ? "critical" : warningAlerts > 0 ? "warning" : "stable";
+    var boardLabel = criticalAlerts > 0 ? "Immediate follow-up" : warningAlerts > 0 ? "Watch list active" : "Stable baseline";
+    var boardCopy = criticalAlerts > 0
+        ? "Out-of-stock products or expired licenses need attention now."
+        : warningAlerts > 0
+            ? "Low stock and upcoming renewals should be reviewed before they escalate."
+            : "Stock and licensing are currently inside the expected thresholds.";
+    ViewBag.Greeting = greeting;
+    var quickViewCopy = criticalAlerts > 0
+        ? $"{criticalAlerts} critical alert{(criticalAlerts == 1 ? string.Empty : "s")} {(criticalAlerts == 1 ? "is" : "are")} open now."
+        : warningAlerts > 0
+            ? $"{warningAlerts} follow-up item{(warningAlerts == 1 ? string.Empty : "s")} {(warningAlerts == 1 ? "is" : "are")} queued next."
+            : "No urgent blockers are open right now.";
+    var unassignedLicensesCount = Math.Max(Model.TotalLicenses - Model.AssignedLicensesCount, 0);
+}
+
+<div class="dt-dashboard-shell dt-dashboard-clean" data-dashboard-root data-dashboard-focus="all" data-dashboard-tone="@boardTone" data-dashboard-endpoint="/home/stats-json">
+    @await Html.PartialAsync("_DashboardHeader")
+
+    <div class="dt-dashboard-intro-meta">
+        <span class="dt-chip"><i class="fas fa-boxes-stacked"></i><span data-dashboard-metric="total-products" data-count-up>@Model.TotalProducts</span> products</span>
+        <span class="dt-chip @(criticalAlerts > 0 ? "dt-chip-danger" : warningAlerts > 0 ? "dt-chip-warning" : "dt-chip-success")"><i class="fas fa-signal"></i><span data-dashboard-alert-chip>@(criticalAlerts + warningAlerts) items need attention</span></span>
+    </div>
+
+    <div class="dt-dashboard-filter-group" role="toolbar" aria-label="Dashboard quick views">
+        <button type="button" class="dt-btn dt-btn-subtle dt-btn-sm dt-dashboard-filter is-active" data-dashboard-focus-trigger="all" aria-pressed="true">
+            <i class="fas fa-table-cells-large"></i>
+            <span>Overview</span>
+        </button>
+        <button type="button" class="dt-btn dt-btn-subtle dt-btn-sm dt-dashboard-filter" data-dashboard-focus-trigger="stock" aria-pressed="false">
+            <i class="fas fa-box-open"></i>
+            <span>Stock</span>
+        </button>
+        <button type="button" class="dt-btn dt-btn-subtle dt-btn-sm dt-dashboard-filter" data-dashboard-focus-trigger="renewals" aria-pressed="false">
+            <i class="fas fa-shield-halved"></i>
+            <span>Renewals</span>
+        </button>
+        <button type="button" class="dt-btn dt-btn-subtle dt-btn-sm dt-dashboard-filter" data-dashboard-focus-trigger="activity" aria-pressed="false">
+            <i class="fas fa-clock-rotate-left"></i>
+            <span>Activity</span>
+        </button>
+    </div>
+
+    <div class="dt-summary-strip dt-summary-strip-wide dt-dashboard-priority-grid">
+        <article class="dt-summary-card @(criticalAlerts > 0 ? "dt-summary-card-tone-danger" : warningAlerts > 0 ? "dt-summary-card-tone-warning" : "dt-summary-card-tone-primary")">
+            <span>Attention now</span>
+            <strong data-dashboard-metric="critical-alerts" data-count-up>@(Model.CriticalAlertsCount + Model.WarningAlertsCount)</strong>
+            <small>Stock issues and renewals that deserve review first.</small>
+            <div class="dt-summary-card-footer">
+                <a href="/inventory?stockFilter=out">Inventory queue</a>
+                <a href="/licenses?statusFilter=expiring">Renewal queue</a>
+            </div>
+        </article>
+        <article class="dt-summary-card dt-summary-card-tone-primary">
+            <span>Ownership queue</span>
+            <strong data-dashboard-metric="unassigned-licenses" data-count-up>@unassignedLicensesCount</strong>
+            <small>Unassigned licenses &amp; starred products.</small>
+            <div class="dt-summary-card-footer">
+                <a href="/licenses?assignmentFilter=unassigned">Unassigned licenses</a>
+                <a href="/inventory/favorites">Favorite products</a>
+            </div>
+        </article>
+        <article class="dt-summary-card">
+            <span>Recent work</span>
+            <strong data-dashboard-metric="changes-today" data-count-up>@Model.RecentChangesTodayCount</strong>
+            <small>Changes in the last 24 hours.</small>
+            <div class="dt-summary-card-footer">
+                <a href="/history">Open history</a>
+                <a href="/inventory">Open inventory</a>
+            </div>
+        </article>
+    </div>
+
+    @await Html.PartialAsync("_DashboardPanels")
+</div>
+
+@section Scripts {
+    <script>
+        initDashboardChart(@Html.Raw(categoryLabelsJson), @Html.Raw(categoryValuesJson));
+    </script>
+}

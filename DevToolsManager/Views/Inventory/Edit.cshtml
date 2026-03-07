@@ -1,0 +1,166 @@
+@model ProductFormViewModel
+@{
+    ViewData["ActivePage"] = "Inventory";
+    ViewData["Title"] = "Edit Product";
+    ViewData["PageSubtitle"] = "Update product details without losing stock, location, or image context.";
+    var categoryOptions = Model.Categories.Where(c => !string.IsNullOrWhiteSpace(c)).Distinct().OrderBy(c => c).ToList();
+}
+
+@section TopbarActions {
+    <a href="/inventory" class="dt-btn dt-btn-ghost">
+        <i class="fas fa-arrow-left"></i>
+        <span>Back to inventory</span>
+    </a>
+}
+
+<div class="dt-editor-shell">
+    <div class="dt-page-header">
+        <div class="dt-page-header-copy">
+            <span class="dt-page-eyebrow">Product details</span>
+            <h2 class="dt-page-heading">Edit product</h2>
+            <p class="dt-page-summary">Update quantity, pricing, and metadata while keeping the record accurate across the workspace.</p>
+        </div>
+        <div class="dt-page-header-meta">
+            <span class="dt-chip">Live record</span>
+            <span class="dt-chip @(string.IsNullOrWhiteSpace(Model.ExistingImagePath) ? string.Empty : "dt-chip-success")">@(string.IsNullOrWhiteSpace(Model.ExistingImagePath) ? "No image yet" : "Image on file")</span>
+        </div>
+    </div>
+
+    <form asp-action="Edit" asp-controller="Inventory" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data" class="dt-editor-shell">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="Id" />
+
+        <div class="dt-editor-grid">
+            <div class="dt-editor-main">
+                <section class="dt-editor-panel">
+                    <div class="dt-editor-panel-head">
+                        <span class="dt-section-title">Core product record</span>
+                        <p class="dt-section-copy">Changes to <strong>@Model.Name</strong> are reflected in inventory, dashboards, and history.</p>
+                    </div>
+
+                    <div class="dt-form-group">
+                        <label asp-for="Name">Product name <span class="dt-required">*</span></label>
+                        <input asp-for="Name" class="dt-form-control" />
+                        <span asp-validation-for="Name" class="dt-validation-error"></span>
+                    </div>
+
+                    <div class="dt-form-group">
+                        <label asp-for="Category">Category <span class="dt-required">*</span></label>
+                        <select asp-for="Category" class="dt-form-control" id="categorySelect">
+                            <option value="">Choose a category</option>
+                            @foreach (var category in categoryOptions)
+                            {
+                                <option value="@category" selected="@(Model.Category == category)">@category</option>
+                            }
+                            <option value="__new__">+ Create new category</option>
+                        </select>
+                        <span asp-validation-for="Category" class="dt-validation-error"></span>
+                    </div>
+
+                    <div id="newCategoryDiv" class="dt-form-group" hidden>
+                        <label asp-for="NewCategory">New category name</label>
+                        <input asp-for="NewCategory" class="dt-form-control" placeholder="Workspace accessories" />
+                    </div>
+
+                    <div class="dt-field-grid">
+                        <div class="dt-form-group">
+                            <label asp-for="Price">Price <span class="dt-required">*</span></label>
+                            <input asp-for="Price" type="number" step="0.01" min="0.01" class="dt-form-control" />
+                            <span asp-validation-for="Price" class="dt-validation-error"></span>
+                        </div>
+                        <div class="dt-form-group">
+                            <label asp-for="Quantity">Quantity <span class="dt-required">*</span></label>
+                            <input asp-for="Quantity" type="number" min="0" class="dt-form-control" />
+                            <span asp-validation-for="Quantity" class="dt-validation-error"></span>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="dt-editor-panel">
+                    <div class="dt-editor-panel-head">
+                        <span class="dt-section-title">Operational context</span>
+                        <p class="dt-section-copy">Keep the metadata that supports stock alerts, location lookups, and handoffs.</p>
+                    </div>
+
+                    <div class="dt-field-grid">
+                        <div class="dt-form-group">
+                            <label asp-for="MinStock">Minimum stock alert</label>
+                            <input asp-for="MinStock" type="number" min="0" class="dt-form-control" />
+                            <span class="dt-form-hint">This threshold drives low-stock indicators across the dashboard and inventory register.</span>
+                        </div>
+                        <div class="dt-form-group">
+                            <label asp-for="Serial">Serial number</label>
+                            <input asp-for="Serial" class="dt-form-control dt-code-input" />
+                        </div>
+                    </div>
+
+                    <div class="dt-form-group">
+                        <label asp-for="Location">Location</label>
+                        <input asp-for="Location" class="dt-form-control" />
+                    </div>
+
+                    <div class="dt-form-group">
+                        <label asp-for="Notes">Notes</label>
+                        <textarea asp-for="Notes" class="dt-form-control"></textarea>
+                    </div>
+                </section>
+            </div>
+
+            <aside class="dt-editor-aside">
+                <section class="dt-editor-sidecard">
+                    <div class="dt-editor-panel-head">
+                        <span class="dt-section-title">Visual reference</span>
+                        <p class="dt-section-copy">Replace the image when the current preview no longer matches the product.</p>
+                    </div>
+
+                    @if (!string.IsNullOrWhiteSpace(Model.ExistingImagePath))
+                    {
+                        var existingImageSource = Model.ExistingImagePath!.StartsWith("/", System.StringComparison.Ordinal)
+                            ? Model.ExistingImagePath
+                            : $"/uploads/products/{Model.ExistingImagePath}";
+                        <div class="dt-upload-current">
+                            <img src="@Url.Content(existingImageSource)" alt="Current image for @Model.Name" />
+                            <div class="dt-upload-copy">
+                                <strong>Current image</strong>
+                                <p>This preview remains in inventory views until you upload a replacement.</p>
+                            </div>
+                        </div>
+                    }
+
+                    <div class="dt-upload-area" id="uploadArea">
+                        <i class="fas fa-cloud-arrow-up"></i>
+                        <h3>@(string.IsNullOrWhiteSpace(Model.ExistingImagePath) ? "Upload a product image" : "Replace the current image")</h3>
+                        <p>Click to browse or drag and drop a JPG, PNG, WebP, or GIF file.</p>
+                        <span class="dt-upload-caption">Maximum file size: 5 MB.</span>
+                        <img id="imagePreview" class="dt-upload-preview" alt="Preview" hidden />
+                    </div>
+                    <input type="file" id="imageInput" name="image" accept="image/jpeg,image/png,image/webp,image/gif" hidden />
+                </section>
+
+                <section class="dt-editor-sidecard">
+                    <div class="dt-editor-panel-head">
+                        <span class="dt-section-title">Update checklist</span>
+                        <p class="dt-section-copy">Use these reminders to keep the record consistent everywhere else in the workspace.</p>
+                    </div>
+                    <ul class="dt-editor-list">
+                        <li>Review stock and threshold together so warning states stay meaningful.</li>
+                        <li>Refresh location or serial details when custody or storage changes.</li>
+                        <li>Use notes for operational context that should survive team handoffs.</li>
+                    </ul>
+                </section>
+            </aside>
+        </div>
+
+        <div class="dt-editor-actions">
+            <button type="submit" class="dt-btn dt-btn-primary">
+                <i class="fas fa-floppy-disk"></i>
+                <span>Update product</span>
+            </button>
+            <a href="/inventory" class="dt-btn dt-btn-ghost">Cancel</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

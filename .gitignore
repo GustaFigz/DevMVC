@@ -1,0 +1,27 @@
+# .NET build output
+**/bin/
+**/obj/
+
+# User / IDE files
+.vs/
+**/*.user
+**/*.suo
+**/*.userosscache
+**/*.sln.docstates
+
+# Logs
+*.log
+logs/
+
+# Local databases
+*.db
+*.db-shm
+*.db-wal
+
+# Runtime uploads
+DevToolsManager/wwwroot/uploads/products/*
+!DevToolsManager/wwwroot/uploads/products/.gitkeep
+
+# OS files
+.DS_Store
+Thumbs.db

@@ -1,0 +1,90 @@
+@model DashboardViewModel
+
+<aside class="dt-dashboard-rail">
+    <section class="dt-rail-card" data-dashboard-panel="renewals">
+        <div class="dt-section-header">
+            <div>
+                <span class="dt-section-title">Renewal queue</span>
+            </div>
+            <a href="/licenses?statusFilter=expiring" class="dt-chip">Filtered licenses</a>
+        </div>
+
+        <div class="dt-watch-list" data-dashboard-renewal-list>
+            @if (Model.RenewalWatchlist.Any())
+            {
+                @foreach (var license in Model.RenewalWatchlist)
+                {
+                    var isCritical = license.IsExpired;
+                    var maskedKey = license.LicenseKey.Length >= 8
+                        ? license.LicenseKey.Substring(0, 4) + "-" + license.LicenseKey.Substring(4, 4) + "-****"
+                        : "****-****";
+                    <article class="dt-watch-item" data-search-terms="@($"{license.SoftwareName} {license.AssignedTo} {license.LicenseKey} {(license.IsExpired ? "Expired" : "Expiring soon")}".ToLowerInvariant())">
+                        <div class="dt-watch-item-main">
+                            <div>
+                                <span class="dt-watch-item-kicker">@(string.IsNullOrWhiteSpace(license.AssignedTo) ? "Unassigned" : license.AssignedTo)</span>
+                                <strong>@license.SoftwareName</strong>
+                                <p>@maskedKey</p>
+                            </div>
+                            <span class="dt-badge @(isCritical ? "dt-badge-expired" : "dt-badge-expiring")">@(isCritical ? "Expired" : "Expiring soon")</span>
+                        </div>
+                        <div class="dt-watch-item-meta">
+                            <span>@(license.ExpiryDate.HasValue ? license.ExpiryDate.Value.ToLocalTime().ToString("MMM dd, yyyy") : "Perpetual")</span>
+                            <a href="/licenses/edit/@license.Id" class="dt-widget-link">Open record</a>
+                        </div>
+                    </article>
+                }
+            }
+            else
+            {
+                <div class="dt-empty-state dt-empty-state-inline">
+                    <i class="fas fa-shield-halved"></i>
+                    <h3>No urgent renewals</h3>
+                    <p>The current license register is clear of immediate renewal pressure.</p>
+                </div>
+            }
+        </div>
+    </section>
+
+    <section class="dt-rail-card" data-dashboard-panel="command">
+        <div class="dt-section-header">
+            <div>
+                <span class="dt-section-title">Quick actions</span>
+            </div>
+        </div>
+
+        <div class="dt-command-list">
+            <a href="/inventory?stockFilter=out" class="dt-command-link">
+                <i class="fas fa-triangle-exclamation"></i>
+                <div class="dt-command-link-copy">
+                    <strong>Out-of-stock queue</strong>
+                    <span>Open the products that are unavailable right now.</span>
+                </div>
+                <small>Urgent</small>
+            </a>
+            <a href="/licenses?statusFilter=expiring" class="dt-command-link">
+                <i class="fas fa-calendar-check"></i>
+                <div class="dt-command-link-copy">
+                    <strong>Renewal queue</strong>
+                    <span>Open the licenses that need renewal planning next.</span>
+                </div>
+                <small>Licenses</small>
+            </a>
+            <a href="/inventory/favorites" class="dt-command-link">
+                <i class="fas fa-star"></i>
+                <div class="dt-command-link-copy">
+                    <strong>Review favorites</strong>
+                    <span>Check the products already marked for follow-up.</span>
+                </div>
+                <small>Priority</small>
+            </a>
+            <a href="/history" class="dt-command-link">
+                <i class="fas fa-clock-rotate-left"></i>
+                <div class="dt-command-link-copy">
+                    <strong>Recent history</strong>
+                    <span>Confirm the latest changes across inventory and licenses.</span>
+                </div>
+                <small>Audit</small>
+            </a>
+        </div>
+    </section>
+</aside>

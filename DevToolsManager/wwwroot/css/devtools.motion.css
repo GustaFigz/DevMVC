@@ -1,0 +1,109 @@
+@keyframes dt-flash {
+  0% {
+    background-color: transparent;
+  }
+
+  50% {
+    background-color: var(--bg-accent);
+  }
+
+  100% {
+    background-color: transparent;
+  }
+}
+
+@keyframes dt-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.dt-btn,
+.dt-btn-icon,
+.dt-stock-btn,
+.dt-hamburger,
+.dt-nav-link,
+.dt-section,
+.dt-summary-card,
+.dt-command-surface,
+.dt-rail-card,
+.dt-history-card,
+.dt-command-link,
+.dt-alert-line,
+.dt-watch-item,
+.dt-activity-item,
+.dt-search-wrap,
+.dt-filter-select,
+.dt-form-control {
+  transition:
+    border-color var(--transition-fast),
+    background-color var(--transition-fast),
+    color var(--transition-fast),
+    box-shadow var(--transition-fast),
+    transform var(--transition-fast),
+    opacity var(--transition-fast);
+}
+
+.dt-btn:hover,
+.dt-btn-icon:hover,
+.dt-stock-btn:hover,
+.dt-hamburger:hover {
+  transform: translateY(-1px);
+}
+
+.dt-section:hover,
+.dt-summary-card:hover,
+.dt-command-surface:hover,
+.dt-rail-card:hover,
+.dt-history-card:hover,
+.dt-command-link:hover,
+.dt-alert-line:hover,
+.dt-watch-item:hover,
+.dt-activity-item:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-sm);
+}
+
+.dt-nav-link:hover {
+  transform: translateX(1px);
+}
+
+.is-flash {
+  animation: dt-flash 360ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+:root[data-motion='quiet'] .dt-content,
+:root[data-motion='quiet'] .is-flash,
+:root[data-motion='quiet'] .dt-toast,
+:root[data-motion='quiet'] .dt-modal,
+:root[data-motion='quiet'] .dt-settings-panel {
+  animation: none !important;
+}
+
+:root[data-motion='quiet'] .dt-btn:hover,
+:root[data-motion='quiet'] .dt-btn-icon:hover,
+:root[data-motion='quiet'] .dt-stock-btn:hover,
+:root[data-motion='quiet'] .dt-hamburger:hover,
+:root[data-motion='quiet'] .dt-nav-link:hover,
+:root[data-motion='quiet'] .dt-section:hover,
+:root[data-motion='quiet'] .dt-summary-card:hover,
+:root[data-motion='quiet'] .dt-command-surface:hover,
+:root[data-motion='quiet'] .dt-rail-card:hover,
+:root[data-motion='quiet'] .dt-history-card:hover,
+:root[data-motion='quiet'] .dt-command-link:hover,
+:root[data-motion='quiet'] .dt-alert-line:hover,
+:root[data-motion='quiet'] .dt-watch-item:hover,
+:root[data-motion='quiet'] .dt-activity-item:hover {
+  transform: none;
+}

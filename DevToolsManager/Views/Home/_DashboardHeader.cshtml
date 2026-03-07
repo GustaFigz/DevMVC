@@ -1,0 +1,27 @@
+@using Microsoft.AspNetCore.Http
+@{
+    var greeting = ViewBag.Greeting as string ?? "Hello";
+    var username = ViewContext.HttpContext.Session.GetString("Username") ?? "Operator";
+}
+<section class="dt-dashboard-intro dt-section">
+    <div class="dt-dashboard-intro-main">
+        <div class="dt-dashboard-intro-copy">
+            <h2 class="dt-page-heading">@greeting, @username.</h2>
+            <p class="dt-section-copy">Keep the workspace calm: handle the urgent items first, then move into stock, licensing, and history.</p>
+        </div>
+        <div class="dt-dashboard-intro-actions">
+            <a href="/inventory/create" class="dt-btn dt-btn-primary">
+                <i class="fas fa-plus"></i>
+                <span>Add product</span>
+            </a>
+            <a href="/licenses/create" class="dt-btn dt-btn-ghost">
+                <i class="fas fa-key"></i>
+                <span>Add license</span>
+            </a>
+            <button type="button" class="dt-btn dt-btn-subtle" data-dashboard-refresh>
+                <i class="fas fa-rotate-right"></i>
+                <span>Refresh view</span>
+            </button>
+        </div>
+    </div>
+</section>

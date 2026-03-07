@@ -1,0 +1,73 @@
+@model LoginViewModel
+@{
+    ViewData["Title"] = "Welcome back";
+    Layout = "_AuthLayout";
+}
+
+<div class="dt-auth-card dt-auth-card-solo">
+    <div class="dt-auth-brand">
+        <img src="~/favicon.svg" alt="DevToolsManager" class="dt-auth-brand-mark" />
+        <div>
+            <h1 class="dt-auth-title">Welcome back</h1>
+            <p class="dt-auth-subtitle">Sign in to open your workspace.</p>
+        </div>
+    </div>
+
+    <div class="dt-auth-note">
+        <i class="fas fa-shield-halved"></i>
+        <div>
+            <strong>Admin-managed access</strong>
+            <span>Need an account? Ask your workspace administrator to create one for you.</span>
+        </div>
+    </div>
+
+    @if (ViewBag.Error != null)
+    {
+        <div class="dt-auth-error">
+            <i class="fas fa-circle-exclamation"></i>
+            <div>@ViewBag.Error</div>
+        </div>
+    }
+
+    @if (!ViewData.ModelState.IsValid && ViewData.ModelState.ErrorCount > 0)
+    {
+        <div class="dt-auth-error">
+            <i class="fas fa-circle-exclamation"></i>
+            <div>
+                @foreach (var error in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                {
+                    <div>@error.ErrorMessage</div>
+                }
+            </div>
+        </div>
+    }
+
+    <form asp-action="Login" asp-controller="Auth" method="post" class="dt-auth-form">
+        @Html.AntiForgeryToken()
+
+        <div class="dt-form-group">
+            <label asp-for="Username">Username</label>
+            <input asp-for="Username" class="dt-form-control" placeholder="Enter your username" autofocus required />
+            <span asp-validation-for="Username" class="dt-validation-error"></span>
+        </div>
+
+        <div class="dt-form-group">
+            <label asp-for="Password">Password</label>
+            <input asp-for="Password" type="password" class="dt-form-control" placeholder="Enter your password" required />
+            <span asp-validation-for="Password" class="dt-validation-error"></span>
+        </div>
+
+        <button type="submit" class="dt-btn dt-btn-primary dt-auth-btn">
+            <i class="fas fa-right-to-bracket"></i>
+            <span>Open workspace</span>
+        </button>
+    </form>
+
+    <div class="dt-auth-footer">
+        Security settings and account creation are managed inside the workspace by an administrator.
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

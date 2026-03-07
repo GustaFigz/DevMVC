@@ -1,0 +1,253 @@
+@model InventoryListViewModel
+@{
+    ViewData["ActivePage"] = "Inventory";
+    ViewData["Title"] = "Inventory";
+    ViewData["PageSubtitle"] = "Track products, stock thresholds, and CSV updates from one working view.";
+
+    var products = Model.Products.ToList();
+    var outOfStockCount = products.Count(p => p.Quantity == 0);
+    var favoriteCount = products.Count(p => p.IsFavorite);
+    var visibleAttentionCount = Model.LowStockCount + outOfStockCount;
+    var hasFilters = !string.IsNullOrWhiteSpace(Model.CategoryFilter) || !string.IsNullOrWhiteSpace(Model.StockFilter) || !string.IsNullOrWhiteSpace(Model.SearchTerm) || Model.FavoritesOnly;
+    var activeFilterCount = 0;
+    activeFilterCount += string.IsNullOrWhiteSpace(Model.CategoryFilter) ? 0 : 1;
+    activeFilterCount += string.IsNullOrWhiteSpace(Model.StockFilter) ? 0 : 1;
+    activeFilterCount += string.IsNullOrWhiteSpace(Model.SearchTerm) ? 0 : 1;
+    activeFilterCount += Model.FavoritesOnly ? 1 : 0;
+    var currentViewTitle = Model.FavoritesOnly
+        ? "Favorites queue"
+        : Model.StockFilter == "out"
+            ? "Out-of-stock queue"
+            : Model.StockFilter == "low"
+                ? "Low-stock queue"
+                : Model.StockFilter == "ok"
+                    ? "Healthy-stock view"
+                    : hasFilters
+                        ? "Filtered inventory view"
+                        : "All products";
+    var currentViewCopy = Model.FavoritesOnly
+        ? "Priority products already flagged for follow-up stay grouped here for faster review."
+        : Model.StockFilter == "out"
+            ? "These products are unavailable now and should be restocked or closed out first."
+            : Model.StockFilter == "low"
+                ? "These products are below threshold and should be recovered before they become unavailable."
+                : Model.StockFilter == "ok"
+                    ? "This view keeps only products operating above their minimum stock thresholds."
+                    : hasFilters
+                        ? "Use this scoped view to review a specific slice of the catalog without losing the broader quick views."
+                        : "Use quick views, live search, and row actions to move through the catalog with less friction.";
+    var emptyMessage = hasFilters
+        ? "No products match the current filters. Clear them and try again."
+        : "Add your first product to start tracking inventory here.";
+}
+
+@section TopbarActions {
+    <a href="/inventory/create" class="dt-btn dt-btn-primary">
+        <i class="fas fa-plus"></i>
+        <span>Add product</span>
+    </a>
+}
+
+<div class="dt-dashboard-shell">
+    <div class="dt-page-header">
+        <div class="dt-page-header-copy">
+            <h2 class="dt-page-heading">Inventory</h2>
+        </div>
+        <div class="dt-page-header-meta">
+            <span class="dt-chip">@Model.CatalogTotalCount products</span>
+            <span class="dt-chip @(Model.CatalogLowStockCount > 0 || Model.CatalogOutOfStockCount > 0 ? "dt-chip-warning" : "dt-chip-success")">@(Model.CatalogLowStockCount + Model.CatalogOutOfStockCount) need attention</span>
+        </div>
+    </div>
+
+    <section class="dt-command-surface">
+        <form id="filterForm" method="get" asp-action="Index" asp-controller="Inventory" class="dt-command-bar">
+            <div class="dt-toolbar-group">
+                <select name="category" class="dt-filter-select" data-auto-submit="true">
+                    <option value="">All categories</option>
+                    @foreach (var category in Model.Categories)
+                    {
+                        <option value="@category" selected="@(Model.CategoryFilter == category)">@category</option>
+                    }
+                </select>
+
+                <select name="stockFilter" class="dt-filter-select" data-auto-submit="true">
+                    <option value="" selected="@(string.IsNullOrWhiteSpace(Model.StockFilter))">All stock levels</option>
+                    <option value="low" selected="@(Model.StockFilter == "low")">Low stock</option>
+                    <option value="out" selected="@(Model.StockFilter == "out")">Out of stock</option>
+                    <option value="ok" selected="@(Model.StockFilter == "ok")">Healthy stock</option>
+                </select>
+
+                <label class="dt-filter-search" for="inventorySearch">
+                    <i class="fas fa-search"></i>
+                    <input id="inventorySearch"
+                           type="search"
+                           name="search"
+                           value="@Model.SearchTerm"
+                           class="dt-form-control dt-filter-input"
+                           placeholder="Search products, serials, notes, or locations" />
+                </label>
+
+                <button type="submit" class="dt-btn dt-btn-subtle">
+                    <i class="fas fa-sliders"></i>
+                    <span>Apply</span>
+                </button>
+
+                @if (hasFilters)
+                {
+                    <a href="/inventory" class="dt-btn dt-btn-ghost">
+                        <i class="fas fa-xmark"></i>
+                        <span>Clear</span>
+                    </a>
+                }
+            </div>
+
+            <div class="dt-toolbar-right">
+                <a href="/inventory/favorites" class="dt-btn @(Model.FavoritesOnly ? "dt-btn-primary" : "dt-btn-ghost")">
+                    <i class="fas fa-star"></i>
+                    <span>Favorites</span>
+                </a>
+                <span id="selectedCount" class="dt-selected-count" aria-live="polite" aria-atomic="true">0 selected</span>
+                <button type="button" id="bulkDeleteBtn" class="dt-btn dt-btn-danger" hidden data-bulk-delete>
+                    <i class="fas fa-trash"></i>
+                    <span>Delete selected</span>
+                </button>
+                <a href="/inventory/export" class="dt-btn dt-btn-ghost">
+                    <i class="fas fa-download"></i>
+                    <span class="dt-hide-mobile">Export CSV</span>
+                </a>
+                <button type="button" class="dt-btn dt-btn-ghost" data-file-trigger="#importFile">
+                    <i class="fas fa-upload"></i>
+                    <span class="dt-hide-mobile">Import CSV</span>
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <div class="dt-saved-views" aria-label="Inventory quick views">
+        <a href="/inventory" class="dt-saved-view @(!hasFilters ? "is-active" : string.Empty)">
+            <span>All products</span>
+            <strong class="dt-saved-view-count">@Model.CatalogTotalCount</strong>
+        </a>
+        <a href="/inventory?stockFilter=low" class="dt-saved-view @(Model.StockFilter == "low" ? "is-active" : string.Empty)">
+            <span>Low stock</span>
+            <strong class="dt-saved-view-count">@Model.CatalogLowStockCount</strong>
+        </a>
+        <a href="/inventory?stockFilter=out" class="dt-saved-view @(Model.StockFilter == "out" ? "is-active" : string.Empty)">
+            <span>Out of stock</span>
+            <strong class="dt-saved-view-count">@Model.CatalogOutOfStockCount</strong>
+        </a>
+        <a href="/inventory?stockFilter=ok" class="dt-saved-view @(Model.StockFilter == "ok" ? "is-active" : string.Empty)">
+            <span>Healthy stock</span>
+            <strong class="dt-saved-view-count">@Model.CatalogHealthyCount</strong>
+        </a>
+        <a href="/inventory/favorites" class="dt-saved-view @(Model.FavoritesOnly ? "is-active" : string.Empty)">
+            <span>Favorites</span>
+            <strong class="dt-saved-view-count">@Model.CatalogFavoritesCount</strong>
+        </a>
+    </div>
+
+    <section class="dt-view-context">
+        <div class="dt-view-context-copy">
+            <span class="dt-section-title">@currentViewTitle</span>
+            <p class="dt-section-copy">@currentViewCopy</p>
+        </div>
+        <div class="dt-view-context-meta">
+            <span class="dt-chip">@products.Count visible</span>
+            <span class="dt-chip @(visibleAttentionCount > 0 ? "dt-chip-warning" : "dt-chip-success")">@visibleAttentionCount attention in view</span>
+            @if (hasFilters)
+            {
+                <a href="/inventory" class="dt-btn dt-btn-ghost dt-btn-sm">
+                    <i class="fas fa-xmark"></i>
+                    <span>Reset view</span>
+                </a>
+            }
+        </div>
+    </section>
+
+    <form action="/inventory/import" method="post" enctype="multipart/form-data" id="importForm" hidden>
+        @Html.AntiForgeryToken()
+        <input type="file" id="importFile" name="file" accept=".csv" data-auto-submit-form="#importForm" hidden />
+    </form>
+
+    @if (products.Any())
+    {
+        <section class="dt-section">
+            <div class="dt-section-header">
+                <div>
+                    <span class="dt-section-title">Inventory table</span>
+                    <p class="dt-section-copy">Use the top search to narrow the current rows without clearing filters or selections.</p>
+                </div>
+                <div class="dt-inline-toolbar">
+                    <span class="dt-chip">Inline row actions</span>
+                    <div class="dt-table-shortcuts" role="toolbar" aria-label="Selection shortcuts">
+                        <button type="button" class="dt-btn dt-btn-ghost dt-btn-sm" data-selection-mode="visible">
+                            <i class="fas fa-list-check"></i>
+                            <span>Select visible</span>
+                        </button>
+                        <button type="button" class="dt-btn dt-btn-ghost dt-btn-sm" data-selection-mode="attention">
+                            <i class="fas fa-triangle-exclamation"></i>
+                            <span>Select attention</span>
+                        </button>
+                        <button type="button" class="dt-btn dt-btn-ghost dt-btn-sm" data-selection-mode="priority">
+                            <i class="fas fa-star"></i>
+                            <span>Select favorites</span>
+                        </button>
+                        <button type="button" class="dt-btn dt-btn-ghost dt-btn-sm" data-selection-mode="clear">
+                            <i class="fas fa-xmark"></i>
+                            <span>Clear</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="dt-table-wrapper">
+                <table class="dt-table">
+                    <caption class="dt-visually-hidden">Product inventory with category, serial, location, quantity, price, and row actions.</caption>
+                    <thead>
+                        <tr>
+                            <th class="dt-col-checkbox"><input type="checkbox" class="dt-checkbox" id="selectAll" aria-label="Select all products" /></th>
+                            <th class="dt-col-image">Image</th>
+                            <th>Product</th>
+                            <th>Category</th>
+                            <th>Serial</th>
+                            <th>Location</th>
+                            <th>Quantity</th>
+                            <th class="dt-cell-right">Price</th>
+                            <th class="dt-cell-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @await Html.PartialAsync("_ProductRow", products)
+                    </tbody>
+                </table>
+            </div>
+
+            <div id="emptySearchState" class="dt-empty-state" hidden>
+                <i class="fas fa-search"></i>
+                <h3>No matching products</h3>
+                <p>Broaden the search term or adjust the filters to show more records.</p>
+            </div>
+        </section>
+    }
+    else
+    {
+        <div class="dt-empty-state">
+            <i class="fas fa-box-open"></i>
+            <h3>No products found</h3>
+            <p>@emptyMessage</p>
+            <div class="dt-empty-state-actions">
+                @if (hasFilters)
+                {
+                    <a href="/inventory" class="dt-btn dt-btn-ghost">
+                        <i class="fas fa-xmark"></i>
+                        <span>Clear filters</span>
+                    </a>
+                }
+                <a href="/inventory/create" class="dt-btn dt-btn-primary">
+                    <i class="fas fa-plus"></i>
+                    <span>Add product</span>
+                </a>
+            </div>
+        </div>
+    }
+</div>
